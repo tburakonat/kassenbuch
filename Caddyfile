@@ -1,0 +1,19 @@
+# Site-Datei für den zentralen, VPS-weiten Caddy-Service (systemd, siehe
+# /etc/caddy/Caddyfile, das alle Dateien unter /etc/caddy/sites/*.caddy
+# importiert — gleiches Muster wie secret-hitler.caddy).
+#
+# Deployment auf dem VPS:
+#   sudo cp Caddyfile /etc/caddy/sites/kassenbuch.caddy
+#   caddy validate --config /etc/caddy/Caddyfile
+#   systemctl reload caddy
+#
+# Ports müssen zu den Host-Port-Bindings in docker-compose.yml passen
+# (FRONTEND_PORT/BACKEND_PORT, Default 8082/3001).
+
+kassenbuch.tburakonat.de {
+	reverse_proxy localhost:8082
+}
+
+api.kassenbuch.tburakonat.de {
+	reverse_proxy localhost:3001
+}

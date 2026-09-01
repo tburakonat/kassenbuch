@@ -34,6 +34,7 @@ einer Moschee, inklusive Benutzerverwaltung mit Rollen und CSV-Export.
 .
 ├── docker-compose.yml       # Produktions-Setup (VPS): frontend, backend, db
 ├── docker-compose.dev.yml   # Nur Postgres, für lokale Entwicklung ohne Docker
+├── Caddyfile                # Site-Datei für den zentralen VPS-Caddy (siehe unten)
 ├── backend/                 # NestJS API (Prisma, Auth, Users, Transactions)
 └── frontend/                # React SPA (Vite, Tailwind, i18next)
 ```
@@ -64,12 +65,37 @@ npm run dev              # http://localhost:5173
 
 ## Produktions-/VPS-Setup (Docker)
 
-Startet Frontend, Backend und Datenbank komplett containerisiert:
+Startet Frontend, Backend und Datenbank containerisiert. Backend und
+Frontend binden dabei je einen Port nur an `127.0.0.1` des Hosts
+(`BACKEND_PORT`/`FRONTEND_PORT`, Default `3001`/`8082`) — öffentlich
+erreichbar werden sie erst über den zentralen, VPS-weiten Caddy-Service
+(systemd, nicht Teil dieses Compose-Stacks; ein Server kann so mehrere
+Projekte gleichzeitig auf Port 80/443 hosten).
 
-```bash
-cp .env.example .env   # echte Secrets eintragen
-docker compose up --build -d
-```
+1. **DNS**: A-Records für beide Domains auf die Server-IP zeigen lassen,
+   z. B. `kassenbuch.example.com` und `api.kassenbuch.example.com`.
+2. **`.env` im Repo-Root anlegen** und `FRONTEND_URL`/`VITE_API_URL` auf die
+   echten Domains setzen (siehe `.env.example`), plus echte Secrets. Falls
+   `FRONTEND_PORT`/`BACKEND_PORT` schon von einem anderen Projekt auf dem
+   VPS belegt sind, hier abweichende Ports wählen (und unten in der
+   `Caddyfile` entsprechend anpassen):
+   ```bash
+   cp .env.example .env   # Domains + Secrets eintragen
+   ```
+3. **Starten**:
+   ```bash
+   docker compose up --build -d
+   ```
+4. **Caddy-Site-Datei einbinden** (auf dem VPS, im zentralen Caddy-Setup
+   unter `/etc/caddy/sites/`, siehe dessen `/etc/caddy/Caddyfile`):
+   ```bash
+   sudo cp Caddyfile /etc/caddy/sites/kassenbuch.caddy
+   caddy validate --config /etc/caddy/Caddyfile
+   sudo systemctl reload caddy
+   ```
+
+Caddy holt beim Reload automatisch gültige Let's-Encrypt-Zertifikate für
+beide Domains.
 
 Beim Start des Backend-Containers laufen automatisch
 `prisma migrate deploy` und das Seed-Skript (`backend/docker-entrypoint.sh`),
@@ -133,6 +159,5 @@ openssl rand -base64 12       # für ein Passwort, das man mündlich weitergibt
 
 ## Nicht Teil des aktuellen Stands
 
-- Reverse Proxy / HTTPS / Domain-Konfiguration auf dem Server
 - E-Mail-Versand, Passwort-Reset-Flow per E-Mail
 - Automatischer Ablauf von Benutzerrechten (Rollenwechsel erfolgt manuell durch einen Admin)
