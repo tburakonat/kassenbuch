@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
 import { CreateTransactionDto } from './dto/create-transaction.dto.js';
 import { ExportQueryDto } from './dto/export-query.dto.js';
 import { TransactionQueryDto } from './dto/transaction-query.dto.js';
@@ -11,6 +13,8 @@ import { TransactionsService } from './transactions.service.js';
 export class TransactionsController {
   constructor(private readonly transactionsService: TransactionsService) {}
 
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN', 'EDITOR')
   @Post()
   create(@Req() req: Request & { user: { id: string } }, @Body() dto: CreateTransactionDto) {
     return this.transactionsService.create(req.user.id, dto);
@@ -39,6 +43,8 @@ export class TransactionsController {
     res.send(csv);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN', 'EDITOR')
   @Delete(':id')
   @HttpCode(200)
   remove(@Param('id') id: string) {

@@ -17,8 +17,16 @@ model User {
   email        String        @unique
   passwordHash String
   name         String
+  role         Role          @default(VIEWER)
+  isActive     Boolean       @default(true)
   createdAt    DateTime      @default(now())
   transactions Transaction[]
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  VIEWER
 }
 
 enum TransactionType {

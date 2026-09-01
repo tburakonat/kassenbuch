@@ -1,0 +1,50 @@
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
+import { CreateUserDto } from './dto/create-user.dto.js';
+import { UpdateUserDto } from './dto/update-user.dto.js';
+import { UsersService } from './users.service.js';
+
+type AuthedRequest = Request & { user: { id: string } };
+
+@UseGuards(JwtAuthGuard)
+@Controller('users')
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+
+  @Patch('me/password')
+  changeOwnPassword(@Req() req: AuthedRequest, @Body() dto: ChangePasswordDto) {
+    return this.usersService.changePassword(req.user.id, dto);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Get()
+  list() {
+    return this.usersService.list();
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Post()
+  create(@Body() dto: CreateUserDto) {
+    return this.usersService.create(dto);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Patch(':id')
+  update(@Req() req: AuthedRequest, @Param('id') id: string, @Body() dto: UpdateUserDto) {
+    return this.usersService.update(id, dto, req.user.id);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Delete(':id')
+  deactivate(@Req() req: AuthedRequest, @Param('id') id: string) {
+    return this.usersService.deactivate(id, req.user.id);
+  }
+}

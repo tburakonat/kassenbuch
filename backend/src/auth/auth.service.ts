@@ -21,11 +21,15 @@ export class AuthService {
       throw new UnauthorizedException({ statusCode: 401, error: 'INVALID_CREDENTIALS', codes: ['INVALID_CREDENTIALS'] });
     }
 
+    if (!user.isActive) {
+      throw new UnauthorizedException({ statusCode: 401, error: 'ACCOUNT_DISABLED', codes: ['ACCOUNT_DISABLED'] });
+    }
+
     return user;
   }
 
-  async login(user: { id: string; email: string; name: string }) {
-    const token = await this.jwtService.signAsync({ sub: user.id, email: user.email });
-    return { token, user: { id: user.id, email: user.email, name: user.name } };
+  async login(user: { id: string; email: string; name: string; role: string }) {
+    const token = await this.jwtService.signAsync({ sub: user.id, email: user.email, role: user.role });
+    return { token, user: { id: user.id, email: user.email, name: user.name, role: user.role } };
   }
 }
