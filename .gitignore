@@ -6,4 +6,5 @@ build/
 *.log
 .DS_Store
 backend/src/generated/
+*.tsbuildinfo
 .claude/
