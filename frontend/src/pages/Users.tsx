@@ -9,6 +9,7 @@ import { usersApi } from '../features/users/api'
 import { UserForm } from '../features/users/UserForm'
 import { UserList } from '../features/users/UserList'
 import { useUsers } from '../features/users/useUsers'
+import { formatFullName } from '../utils/formatName'
 
 export function Users() {
   const { user, logout } = useAuth()
@@ -56,6 +57,11 @@ export function Users() {
     }
   }
 
+  const handleResetPassword = async (id: string) => {
+    const { password } = await usersApi.resetPassword(id)
+    return password
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3.5 sm:px-10">
@@ -67,7 +73,10 @@ export function Users() {
         </div>
         <div className="flex flex-none items-center gap-3.5">
           <LanguageSwitcher />
-          <span className="hidden text-sm text-gray-600 sm:inline">{t('header.loggedInAs', { name: user?.name })}</span>
+          <button onClick={() => navigate('/profile')} className="text-sm font-semibold text-gray-600 hover:text-gray-900">
+            {t('users.profileLink')}
+          </button>
+          {user && <span className="hidden text-sm text-gray-600 sm:inline">{t('header.loggedInAs', { name: formatFullName(user) })}</span>}
           <button
             onClick={handleLogout}
             className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-600"
@@ -89,6 +98,7 @@ export function Users() {
               onRoleChange={handleRoleChange}
               onDeactivate={handleDeactivate}
               onReactivate={handleReactivate}
+              onResetPassword={handleResetPassword}
             />
           )}
         </div>

@@ -9,7 +9,8 @@ const ROLES: Role[] = ['ADMIN', 'EDITOR', 'VIEWER']
 export function UserForm({ onCreated }: { onCreated: () => void }) {
   const { t } = useTranslation()
   const [email, setEmail] = useState('')
-  const [name, setName] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>('VIEWER')
   const [error, setError] = useState<string | null>(null)
@@ -20,9 +21,10 @@ export function UserForm({ onCreated }: { onCreated: () => void }) {
     setError(null)
     setSubmitting(true)
     try {
-      await usersApi.create({ email, name, password, role })
+      await usersApi.create({ email, firstName, lastName, password, role })
       setEmail('')
-      setName('')
+      setFirstName('')
+      setLastName('')
       setPassword('')
       setRole('VIEWER')
       onCreated()
@@ -40,16 +42,30 @@ export function UserForm({ onCreated }: { onCreated: () => void }) {
     <form onSubmit={handleSubmit} className="rounded-xl border border-gray-200 bg-white p-5">
       <h2 className="mb-4 text-lg font-semibold text-gray-900">{t('users.formTitle')}</h2>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:flex-wrap">
-        <div className="flex flex-1 flex-col gap-1.5 sm:min-w-40">
-          <label className="text-xs font-semibold text-gray-600" htmlFor="user-name">
-            {t('users.nameLabel')}
+        <div className="flex flex-1 flex-col gap-1.5 sm:min-w-32">
+          <label className="text-xs font-semibold text-gray-600" htmlFor="user-first-name">
+            {t('users.firstNameLabel')}
           </label>
           <input
-            id="user-name"
+            id="user-first-name"
             type="text"
             required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-1 flex-col gap-1.5 sm:min-w-32">
+          <label className="text-xs font-semibold text-gray-600" htmlFor="user-last-name">
+            {t('users.lastNameLabel')}
+          </label>
+          <input
+            id="user-last-name"
+            type="text"
+            required
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
             className={inputClass}
           />
         </div>

@@ -3,7 +3,8 @@ import type { Role } from '../../auth/AuthContext'
 export interface ManagedUser {
   id: string
   email: string
-  name: string
+  firstName: string
+  lastName: string
   role: Role
   isActive: boolean
   createdAt: string
@@ -11,16 +12,23 @@ export interface ManagedUser {
 
 export interface CreateUserInput {
   email: string
-  name: string
+  firstName: string
+  lastName: string
   password: string
   role: Role
 }
 
 export interface UpdateUserInput {
   email?: string
-  name?: string
+  firstName?: string
+  lastName?: string
   role?: Role
   isActive?: boolean
+}
+
+export interface UpdateProfileInput {
+  firstName: string
+  lastName: string
 }
 
 export interface ChangePasswordInput {

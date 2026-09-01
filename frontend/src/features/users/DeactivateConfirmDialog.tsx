@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { formatFullName } from '../../utils/formatName'
 import type { ManagedUser } from './types'
 
 interface DeactivateConfirmDialogProps {
@@ -15,7 +16,7 @@ export function DeactivateConfirmDialog({ target, onCancel, onConfirm }: Deactiv
       <div className="w-full max-w-sm rounded-xl bg-white p-6">
         <h3 className="mb-2.5 text-lg font-semibold text-gray-900">{t('users.deactivateConfirmTitle')}</h3>
         <p className="mb-5 text-sm leading-relaxed text-gray-600">
-          {t('users.deactivateConfirmBody', { name: target.name })}
+          {t('users.deactivateConfirmBody', { name: formatFullName(target) })}
         </p>
         <div className="flex justify-end gap-2.5">
           <button

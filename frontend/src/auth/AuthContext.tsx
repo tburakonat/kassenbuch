@@ -6,7 +6,8 @@ export type Role = 'ADMIN' | 'EDITOR' | 'VIEWER'
 interface User {
   id: string
   email: string
-  name: string
+  firstName: string
+  lastName: string
   role: Role
 }
 
@@ -15,6 +16,7 @@ interface AuthContextValue {
   loading: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
+  refreshUser: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -41,7 +43,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }
 
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>
+  const refreshUser = async () => {
+    const freshUser = await api.get<User>('/auth/me')
+    setUser(freshUser)
+  }
+
+  return <AuthContext.Provider value={{ user, loading, login, logout, refreshUser }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

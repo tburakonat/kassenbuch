@@ -2,6 +2,7 @@ import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-d
 import { AuthProvider, useAuth, type Role } from './auth/AuthContext'
 import { Dashboard } from './pages/Dashboard'
 import { Login } from './pages/Login'
+import { Profile } from './pages/Profile'
 import { Users } from './pages/Users'
 
 function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?: Role[] }) {
@@ -41,6 +42,14 @@ function App() {
             element={
               <ProtectedRoute roles={['ADMIN']}>
                 <Users />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
               </ProtectedRoute>
             }
           />
