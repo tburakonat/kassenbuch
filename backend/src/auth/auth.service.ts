@@ -13,12 +13,12 @@ export class AuthService {
   async validateUser(email: string, password: string) {
     const user = await this.usersService.findByEmail(email);
     if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException({ statusCode: 401, error: 'INVALID_CREDENTIALS', codes: ['INVALID_CREDENTIALS'] });
     }
 
     const passwordValid = await argon2.verify(user.passwordHash, password);
     if (!passwordValid) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException({ statusCode: 401, error: 'INVALID_CREDENTIALS', codes: ['INVALID_CREDENTIALS'] });
     }
 
     return user;
