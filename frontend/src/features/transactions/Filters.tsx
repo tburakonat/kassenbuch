@@ -1,13 +1,16 @@
 import { useTranslation } from 'react-i18next'
+import { monthLabel } from './formatters'
 import type { TransactionFilters, TransactionType } from './types'
 
 interface FiltersProps {
   filters: TransactionFilters
+  availableMonths: string[]
   onChange: (filters: TransactionFilters) => void
 }
 
-export function Filters({ filters, onChange }: FiltersProps) {
-  const { t } = useTranslation()
+export function Filters({ filters, availableMonths, onChange }: FiltersProps) {
+  const { t, i18n } = useTranslation()
+  const lang = i18n.resolvedLanguage ?? 'de'
   const selectClass =
     'box-border w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base focus:border-gray-900 focus:outline-none'
 
@@ -17,13 +20,19 @@ export function Filters({ filters, onChange }: FiltersProps) {
         <label className="text-xs font-semibold text-gray-600" htmlFor="filter-month">
           {t('filters.monthLabel')}
         </label>
-        <input
+        <select
           id="filter-month"
-          type="month"
-          value={filters.month ?? ''}
-          onChange={(e) => onChange({ ...filters, month: e.target.value || undefined })}
+          value={filters.month ?? 'all'}
+          onChange={(e) => onChange({ ...filters, month: e.target.value === 'all' ? undefined : e.target.value })}
           className={selectClass}
-        />
+        >
+          <option value="all">{t('filters.allMonths')}</option>
+          {availableMonths.map((month) => (
+            <option key={month} value={month}>
+              {monthLabel(month, lang)}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="flex flex-col gap-1.5 sm:w-56">

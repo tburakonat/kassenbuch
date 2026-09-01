@@ -16,7 +16,7 @@ export function Dashboard() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
-  const { filters, setFilters, transactions, summary, refresh } = useTransactions()
+  const { filters, setFilters, transactions, summary, availableMonths, refresh } = useTransactions()
   const [toast, setToast] = useState<string | null>(null)
 
   useEffect(() => {
@@ -79,7 +79,7 @@ export function Dashboard() {
 
         <TransactionForm onCreated={() => refresh()} />
 
-        <Filters filters={filters} onChange={setFilters} />
+        <Filters filters={filters} availableMonths={availableMonths} onChange={setFilters} />
 
         <div className="rounded-xl border border-gray-200 bg-white p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
