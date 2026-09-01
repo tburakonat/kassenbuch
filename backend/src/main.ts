@@ -7,6 +7,7 @@ import { validationExceptionFactory } from './validation-exception-factory.js';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  app.setGlobalPrefix('api');
   app.use(cookieParser());
   app.useGlobalPipes(
     new ValidationPipe({

@@ -7,13 +7,10 @@
 #   caddy validate --config /etc/caddy/Caddyfile
 #   systemctl reload caddy
 #
-# Ports müssen zu den Host-Port-Bindings in docker-compose.yml passen
-# (FRONTEND_PORT/BACKEND_PORT, Default 8082/3001).
+# Port muss zum FRONTEND_PORT-Binding in docker-compose.yml passen
+# (Default 8082). Nur eine Domain nötig: der nginx im Frontend-Container
+# proxied /api/* intern zum Backend (same-origin, kein CORS nötig).
 
 kassenbuch.tburakonat.de {
 	reverse_proxy localhost:8082
-}
-
-api.kassenbuch.tburakonat.de {
-	reverse_proxy localhost:3001
 }

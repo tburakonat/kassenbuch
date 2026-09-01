@@ -1,4 +1,7 @@
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
+// Normally empty: dev uses the Vite proxy, production the nginx proxy
+// (both same-origin, see vite.config.ts / nginx.conf). Only set
+// VITE_API_URL for a split deployment where the backend has its own origin.
+const API_URL = `${import.meta.env.VITE_API_URL ?? ''}/api`
 
 export class ApiError extends Error {
   status: number

@@ -32,14 +32,13 @@ services:
       FRONTEND_URL: ${FRONTEND_URL}
       PORT: 3000
       NODE_ENV: production
-    ports:
-      - "127.0.0.1:${BACKEND_PORT:-3001}:3000"
+    # No host port: only reachable through the frontend nginx proxy (/api/*).
 
   frontend:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: ${VITE_API_URL}
+        VITE_API_URL: ${VITE_API_URL:-}
     restart: unless-stopped
     depends_on:
       - backend

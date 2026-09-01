@@ -28,6 +28,21 @@ einer Moschee, inklusive Benutzerverwaltung mit Rollen und CSV-Export.
 - **Profilseite**: eigenen Namen bearbeiten, eigenes Passwort ändern.
 - **Admin-Passwort-Reset**: generiert ein zufälliges Temporär-Passwort für einen User.
 
+## Architektur: same-origin API
+
+Frontend und Backend laufen immer **same-origin**, es gibt keine separate
+API-Domain und kein CORS-Setup nötig:
+
+- Backend registriert alle Routen unter einem globalen `/api`-Prefix
+  (`app.setGlobalPrefix('api')` in `backend/src/main.ts`).
+- Lokal proxied Vite `/api/*`-Requests zum Backend (`frontend/vite.config.ts`).
+- In Produktion proxied der nginx im Frontend-Container `/api/*` intern
+  zum Backend-Container (`frontend/nginx.conf`) — das Backend hat dort
+  gar keinen eigenen öffentlichen Port.
+
+`VITE_API_URL` ist deshalb normalerweise leer/ungesetzt und wird nur für
+einen Split-Deployment mit einer eigenen Backend-Domain gebraucht.
+
 ## Projektstruktur
 
 ```
@@ -65,22 +80,23 @@ npm run dev              # http://localhost:5173
 
 ## Produktions-/VPS-Setup (Docker)
 
-Startet Frontend, Backend und Datenbank containerisiert. Backend und
-Frontend binden dabei je einen Port nur an `127.0.0.1` des Hosts
-(`BACKEND_PORT`/`FRONTEND_PORT`, Default `3001`/`8082`) — öffentlich
-erreichbar werden sie erst über den zentralen, VPS-weiten Caddy-Service
-(systemd, nicht Teil dieses Compose-Stacks; ein Server kann so mehrere
-Projekte gleichzeitig auf Port 80/443 hosten).
+Startet Frontend, Backend und Datenbank containerisiert. Nur das Frontend
+bindet einen Port an `127.0.0.1` des Hosts (`FRONTEND_PORT`, Default
+`8082`) — das Backend hat gar keinen Host-Port (nur über den Frontend-nginx
+erreichbar, siehe oben). Öffentlich erreichbar wird der Port erst über den
+zentralen, VPS-weiten Caddy-Service (systemd, nicht Teil dieses
+Compose-Stacks; ein Server kann so mehrere Projekte gleichzeitig auf Port
+80/443 hosten).
 
-1. **DNS**: A-Records für beide Domains auf die Server-IP zeigen lassen,
-   z. B. `kassenbuch.example.com` und `api.kassenbuch.example.com`.
-2. **`.env` im Repo-Root anlegen** und `FRONTEND_URL`/`VITE_API_URL` auf die
-   echten Domains setzen (siehe `.env.example`), plus echte Secrets. Falls
-   `FRONTEND_PORT`/`BACKEND_PORT` schon von einem anderen Projekt auf dem
-   VPS belegt sind, hier abweichende Ports wählen (und unten in der
-   `Caddyfile` entsprechend anpassen):
+1. **DNS**: Ein A-Record auf die Server-IP zeigen lassen, z. B.
+   `kassenbuch.example.com`.
+2. **`.env` im Repo-Root anlegen** und `FRONTEND_URL` auf die echte Domain
+   setzen (siehe `.env.example`), plus echte Secrets. Falls `FRONTEND_PORT`
+   schon von einem anderen Projekt auf dem VPS belegt ist, hier einen
+   anderen Port wählen (und unten in der `Caddyfile` entsprechend
+   anpassen):
    ```bash
-   cp .env.example .env   # Domains + Secrets eintragen
+   cp .env.example .env   # Domain + Secrets eintragen
    ```
 3. **Starten**:
    ```bash
@@ -94,8 +110,7 @@ Projekte gleichzeitig auf Port 80/443 hosten).
    sudo systemctl reload caddy
    ```
 
-Caddy holt beim Reload automatisch gültige Let's-Encrypt-Zertifikate für
-beide Domains.
+Caddy holt beim Reload automatisch ein gültiges Let's-Encrypt-Zertifikat.
 
 Beim Start des Backend-Containers laufen automatisch
 `prisma migrate deploy` und das Seed-Skript (`backend/docker-entrypoint.sh`),
@@ -124,7 +139,8 @@ Wichtige Variablen:
 - `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` / `SEED_ADMIN_FIRST_NAME` /
   `SEED_ADMIN_LAST_NAME` — Zugangsdaten für den initialen Admin-Account,
   der beim Seed angelegt/aktualisiert wird.
-- `VITE_API_URL` — Backend-URL, die das Frontend für API-Requests nutzt.
+- `VITE_API_URL` — normalerweise leer (same-origin, siehe oben), nur für
+  Split-Deployments mit eigener Backend-Domain gesetzt.
 
 Sinnvolle zufällige Secrets erzeugen, z. B.:
 
