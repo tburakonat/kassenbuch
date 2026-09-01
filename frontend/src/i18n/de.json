@@ -1,0 +1,78 @@
+{
+  "app": {
+    "name": "Kasa Defteri"
+  },
+  "auth": {
+    "title": "Anmelden",
+    "emailLabel": "E-Mail",
+    "passwordLabel": "Passwort",
+    "submit": "Anmelden",
+    "submitting": "Wird angemeldet…"
+  },
+  "header": {
+    "loggedInAs": "Eingeloggt als {{name}}",
+    "logout": "Abmelden"
+  },
+  "dashboard": {
+    "title": "Kasa Defteri"
+  },
+  "summary": {
+    "income": "Einnahmen gesamt",
+    "expense": "Ausgaben gesamt",
+    "balance": "Saldo"
+  },
+  "form": {
+    "title": "Neuen Eintrag anlegen",
+    "dateLabel": "Datum",
+    "descriptionLabel": "Beschreibung",
+    "descriptionPlaceholder": "z. B. Spende – Freitagstreffen",
+    "typeLabel": "Art",
+    "typeIncome": "Einnahme",
+    "typeExpense": "Ausgabe",
+    "amountLabel": "Betrag (€)",
+    "submit": "+ Hinzufügen",
+    "submitting": "Wird gespeichert…"
+  },
+  "filters": {
+    "monthLabel": "Monat",
+    "allMonths": "Alle Monate",
+    "typeLabel": "Art",
+    "allTypes": "Alle",
+    "reset": "Filter zurücksetzen"
+  },
+  "list": {
+    "title": "Einträge",
+    "export": "⬇ Als CSV exportieren",
+    "dateHeader": "Datum",
+    "descriptionHeader": "Beschreibung",
+    "typeHeader": "Art",
+    "amountHeader": "Betrag",
+    "deleteAction": "Eintrag löschen",
+    "deleteConfirmTitle": "Eintrag löschen",
+    "deleteConfirmBody": "Möchten Sie den Eintrag „{{description}}“ wirklich löschen? Dies kann nicht rückgängig gemacht werden.",
+    "deleteConfirmCancel": "Abbrechen",
+    "deleteConfirmYes": "Ja, löschen",
+    "emptyTitleNoData": "Noch keine Einträge",
+    "emptyBodyNoData": "Fügen Sie über das Formular oben Ihren ersten Einnahme- oder Ausgabeeintrag hinzu.",
+    "emptyTitleFiltered": "Keine passenden Einträge",
+    "emptyBodyFiltered": "Für die gewählten Filter gibt es keine Einträge. Setzen Sie die Filter zurück, um alle Einträge zu sehen."
+  },
+  "toast": {
+    "created": "Eintrag gespeichert.",
+    "deleted": "Eintrag gelöscht.",
+    "exportFailed": "CSV-Export fehlgeschlagen."
+  },
+  "errors": {
+    "EMAIL_INVALID": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+    "PASSWORD_REQUIRED": "Bitte geben Sie ein Passwort ein.",
+    "DATE_INVALID": "Bitte geben Sie ein gültiges Datum ein.",
+    "DESCRIPTION_REQUIRED": "Bitte geben Sie eine Beschreibung ein.",
+    "TYPE_INVALID": "Bitte wählen Sie Einnahme oder Ausgabe.",
+    "AMOUNT_MUST_BE_POSITIVE": "Der Betrag muss größer als 0 sein.",
+    "MONTH_INVALID": "Ungültiger Monat.",
+    "LANG_INVALID": "Ungültige Sprache.",
+    "TRANSACTION_NOT_FOUND": "Der Eintrag wurde nicht gefunden.",
+    "INVALID_CREDENTIALS": "E-Mail oder Passwort ist falsch.",
+    "GENERIC": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
+  }
+}

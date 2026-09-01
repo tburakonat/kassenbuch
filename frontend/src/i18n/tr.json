@@ -1,0 +1,78 @@
+{
+  "app": {
+    "name": "Kasa Defteri"
+  },
+  "auth": {
+    "title": "Giriş Yap",
+    "emailLabel": "E-posta",
+    "passwordLabel": "Şifre",
+    "submit": "Giriş Yap",
+    "submitting": "Giriş yapılıyor…"
+  },
+  "header": {
+    "loggedInAs": "{{name}} olarak giriş yapıldı",
+    "logout": "Çıkış"
+  },
+  "dashboard": {
+    "title": "Kasa Defteri"
+  },
+  "summary": {
+    "income": "Toplam Gelir",
+    "expense": "Toplam Gider",
+    "balance": "Bakiye"
+  },
+  "form": {
+    "title": "Yeni Kayıt Ekle",
+    "dateLabel": "Tarih",
+    "descriptionLabel": "Açıklama",
+    "descriptionPlaceholder": "Örn. Bağış – Cuma toplantısı",
+    "typeLabel": "Tür",
+    "typeIncome": "Gelir",
+    "typeExpense": "Gider",
+    "amountLabel": "Tutar (€)",
+    "submit": "+ Ekle",
+    "submitting": "Kaydediliyor…"
+  },
+  "filters": {
+    "monthLabel": "Ay",
+    "allMonths": "Tüm Aylar",
+    "typeLabel": "Tür",
+    "allTypes": "Tümü",
+    "reset": "Filtreyi Sıfırla"
+  },
+  "list": {
+    "title": "Kayıtlar",
+    "export": "⬇ CSV Olarak Dışa Aktar",
+    "dateHeader": "Tarih",
+    "descriptionHeader": "Açıklama",
+    "typeHeader": "Tür",
+    "amountHeader": "Tutar",
+    "deleteAction": "Kaydı sil",
+    "deleteConfirmTitle": "Kaydı Sil",
+    "deleteConfirmBody": "\"{{description}}\" kaydını silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
+    "deleteConfirmCancel": "Vazgeç",
+    "deleteConfirmYes": "Evet, Sil",
+    "emptyTitleNoData": "Henüz kayıt yok",
+    "emptyBodyNoData": "Yukarıdaki formu kullanarak ilk gelir veya gider kaydınızı ekleyebilirsiniz.",
+    "emptyTitleFiltered": "Eşleşen kayıt bulunamadı",
+    "emptyBodyFiltered": "Seçili filtrelerle eşleşen bir kayıt yok. Filtreyi sıfırlayarak tüm kayıtları görebilirsiniz."
+  },
+  "toast": {
+    "created": "Kayıt eklendi.",
+    "deleted": "Kayıt silindi.",
+    "exportFailed": "CSV dışa aktarma başarısız oldu."
+  },
+  "errors": {
+    "EMAIL_INVALID": "Lütfen geçerli bir e-posta adresi girin.",
+    "PASSWORD_REQUIRED": "Lütfen bir şifre girin.",
+    "DATE_INVALID": "Lütfen geçerli bir tarih girin.",
+    "DESCRIPTION_REQUIRED": "Lütfen bir açıklama girin.",
+    "TYPE_INVALID": "Lütfen Gelir veya Gider seçin.",
+    "AMOUNT_MUST_BE_POSITIVE": "Tutar 0'dan büyük olmalıdır.",
+    "MONTH_INVALID": "Geçersiz ay.",
+    "LANG_INVALID": "Geçersiz dil.",
+    "TRANSACTION_NOT_FOUND": "Kayıt bulunamadı.",
+    "INVALID_CREDENTIALS": "E-posta veya şifre hatalı.",
+    "GENERIC": "Bir hata oluştu. Lütfen tekrar deneyin."
+  }
+}
