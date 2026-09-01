@@ -9,9 +9,10 @@ interface TransactionListProps {
   filtersActive: boolean
   onDelete: (id: string) => Promise<void>
   onResetFilters: () => void
+  canEdit?: boolean
 }
 
-export function TransactionList({ transactions, filtersActive, onDelete, onResetFilters }: TransactionListProps) {
+export function TransactionList({ transactions, filtersActive, onDelete, onResetFilters, canEdit = true }: TransactionListProps) {
   const { t, i18n } = useTranslation()
   const lang = i18n.resolvedLanguage ?? 'de'
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null)
@@ -71,14 +72,16 @@ export function TransactionList({ transactions, filtersActive, onDelete, onReset
               {tx.type === 'EINNAHME' ? '+' : '-'}
               {formatCurrency(Number(tx.amount), lang)}
             </span>
-            <button
-              type="button"
-              onClick={() => setDeleteTarget(tx)}
-              title={t('list.deleteAction')}
-              className="justify-self-end p-1 text-gray-400 hover:text-red-700"
-            >
-              ✕
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(tx)}
+                title={t('list.deleteAction')}
+                className="justify-self-end p-1 text-gray-400 hover:text-red-700"
+              >
+                ✕
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -89,14 +92,16 @@ export function TransactionList({ transactions, filtersActive, onDelete, onReset
           <div key={tx.id} className="rounded-lg border border-gray-200 p-3.5">
             <div className="mb-2 flex items-start justify-between gap-2.5">
               <span className="text-base font-semibold text-gray-900">{tx.description}</span>
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(tx)}
-                title={t('list.deleteAction')}
-                className="p-1 text-lg text-gray-400"
-              >
-                ✕
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(tx)}
+                  title={t('list.deleteAction')}
+                  className="p-1 text-lg text-gray-400"
+                >
+                  ✕
+                </button>
+              )}
             </div>
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-2">

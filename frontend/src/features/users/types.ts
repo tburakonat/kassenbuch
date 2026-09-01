@@ -1,0 +1,29 @@
+import type { Role } from '../../auth/AuthContext'
+
+export interface ManagedUser {
+  id: string
+  email: string
+  name: string
+  role: Role
+  isActive: boolean
+  createdAt: string
+}
+
+export interface CreateUserInput {
+  email: string
+  name: string
+  password: string
+  role: Role
+}
+
+export interface UpdateUserInput {
+  email?: string
+  name?: string
+  role?: Role
+  isActive?: boolean
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string
+  newPassword: string
+}

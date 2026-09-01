@@ -1,9 +1,10 @@
 import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-dom'
-import { AuthProvider, useAuth } from './auth/AuthContext'
+import { AuthProvider, useAuth, type Role } from './auth/AuthContext'
 import { Dashboard } from './pages/Dashboard'
 import { Login } from './pages/Login'
+import { Users } from './pages/Users'
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?: Role[] }) {
   const { user, loading } = useAuth()
 
   if (loading) {
@@ -12,6 +13,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (!user) {
     return <Navigate to="/login" replace />
+  }
+
+  if (roles && !roles.includes(user.role)) {
+    return <Navigate to="/dashboard" replace />
   }
 
   return <>{children}</>
@@ -28,6 +33,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/users"
+            element={
+              <ProtectedRoute roles={['ADMIN']}>
+                <Users />
               </ProtectedRoute>
             }
           />

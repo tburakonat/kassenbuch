@@ -5,6 +5,7 @@ import { translateApiError } from '../api/errors'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { Toast } from '../components/Toast'
 import { useAuth } from '../auth/AuthContext'
+import { ChangePasswordForm } from '../features/users/ChangePasswordForm'
 import { transactionsApi } from '../features/transactions/api'
 import { Filters } from '../features/transactions/Filters'
 import { SummaryCards } from '../features/transactions/SummaryCards'
@@ -18,6 +19,8 @@ export function Dashboard() {
   const { t, i18n } = useTranslation()
   const { filters, setFilters, transactions, summary, availableMonths, refresh } = useTransactions()
   const [toast, setToast] = useState<string | null>(null)
+  const [showChangePassword, setShowChangePassword] = useState(false)
+  const canEdit = user?.role !== 'VIEWER'
 
   useEffect(() => {
     if (!toast) return
@@ -61,10 +64,20 @@ export function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3.5 sm:px-10">
-        <span className="truncate text-lg font-bold text-gray-900">{t('dashboard.title')}</span>
+        <div className="flex items-center gap-4">
+          <span className="truncate text-lg font-bold text-gray-900">{t('dashboard.title')}</span>
+          {user?.role === 'ADMIN' && (
+            <button onClick={() => navigate('/users')} className="text-sm font-semibold text-gray-600 hover:text-gray-900">
+              {t('users.navLink')}
+            </button>
+          )}
+        </div>
         <div className="flex flex-none items-center gap-3.5">
           <LanguageSwitcher />
           <span className="hidden text-sm text-gray-600 sm:inline">{t('header.loggedInAs', { name: user?.name })}</span>
+          <button onClick={() => setShowChangePassword(true)} className="text-sm font-semibold text-gray-600 hover:text-gray-900">
+            {t('users.changePasswordLink')}
+          </button>
           <button
             onClick={handleLogout}
             className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-600"
@@ -77,7 +90,7 @@ export function Dashboard() {
       <main className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 sm:px-10 sm:py-8">
         <SummaryCards summary={summary} />
 
-        <TransactionForm onCreated={() => refresh()} />
+        {canEdit && <TransactionForm onCreated={() => refresh()} />}
 
         <Filters filters={filters} availableMonths={availableMonths} onChange={setFilters} />
 
@@ -98,9 +111,20 @@ export function Dashboard() {
             filtersActive={filtersActive}
             onDelete={handleDelete}
             onResetFilters={() => setFilters({})}
+            canEdit={canEdit}
           />
         </div>
       </main>
+
+      {showChangePassword && (
+        <ChangePasswordForm
+          onClose={() => setShowChangePassword(false)}
+          onSuccess={() => {
+            setShowChangePassword(false)
+            setToast(t('users.passwordChanged'))
+          }}
+        />
+      )}
 
       {toast && <Toast message={toast} />}
     </div>

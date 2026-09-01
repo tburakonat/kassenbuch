@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api/client'
 
+export type Role = 'ADMIN' | 'EDITOR' | 'VIEWER'
+
 interface User {
   id: string
   email: string
   name: string
+  role: Role
 }
 
 interface AuthContextValue {
