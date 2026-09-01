@@ -28,8 +28,11 @@ export class AuthService {
     return user;
   }
 
-  async login(user: { id: string; email: string; name: string; role: string }) {
+  async login(user: { id: string; email: string; firstName: string; lastName: string; role: string }) {
     const token = await this.jwtService.signAsync({ sub: user.id, email: user.email, role: user.role });
-    return { token, user: { id: user.id, email: user.email, name: user.name, role: user.role } };
+    return {
+      token,
+      user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role },
+    };
   }
 }

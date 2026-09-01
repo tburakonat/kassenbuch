@@ -47,6 +47,6 @@ export class AuthController {
     if (!user) {
       throw new UnauthorizedException();
     }
-    return { id: user.id, email: user.email, name: user.name, role: user.role };
+    return { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role };
   }
 }

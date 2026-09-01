@@ -17,14 +17,15 @@ async function main() {
 
   const email = requireEnv('SEED_ADMIN_EMAIL');
   const password = requireEnv('SEED_ADMIN_PASSWORD');
-  const name = process.env.SEED_ADMIN_NAME ?? 'Admin';
+  const firstName = requireEnv('SEED_ADMIN_FIRST_NAME');
+  const lastName = process.env.SEED_ADMIN_LAST_NAME ?? '';
 
   const passwordHash = await argon2.hash(password);
 
   const user = await prisma.user.upsert({
     where: { email },
-    update: { passwordHash, name, role: 'ADMIN', isActive: true },
-    create: { email, passwordHash, name, role: 'ADMIN', isActive: true },
+    update: { passwordHash, firstName, lastName, role: 'ADMIN', isActive: true },
+    create: { email, passwordHash, firstName, lastName, role: 'ADMIN', isActive: true },
   });
 
   console.log(`Seeded admin user: ${user.email}`);

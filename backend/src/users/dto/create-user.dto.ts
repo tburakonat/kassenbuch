@@ -5,9 +5,13 @@ export class CreateUserDto {
   @IsEmail({}, { message: 'EMAIL_INVALID' })
   email!: string;
 
-  @IsString({ message: 'NAME_REQUIRED' })
-  @MinLength(1, { message: 'NAME_REQUIRED' })
-  name!: string;
+  @IsString({ message: 'FIRST_NAME_REQUIRED' })
+  @MinLength(1, { message: 'FIRST_NAME_REQUIRED' })
+  firstName!: string;
+
+  @IsString({ message: 'LAST_NAME_REQUIRED' })
+  @MinLength(1, { message: 'LAST_NAME_REQUIRED' })
+  lastName!: string;
 
   @IsString({ message: 'PASSWORD_TOO_SHORT' })
   @MinLength(8, { message: 'PASSWORD_TOO_SHORT' })

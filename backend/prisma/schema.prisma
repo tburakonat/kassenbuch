@@ -16,7 +16,8 @@ model User {
   id           String        @id @default(uuid())
   email        String        @unique
   passwordHash String
-  name         String
+  firstName    String
+  lastName     String
   role         Role          @default(VIEWER)
   isActive     Boolean       @default(true)
   createdAt    DateTime      @default(now())

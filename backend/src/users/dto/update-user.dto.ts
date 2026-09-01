@@ -7,9 +7,14 @@ export class UpdateUserDto {
   email?: string;
 
   @IsOptional()
-  @IsString({ message: 'NAME_REQUIRED' })
-  @MinLength(1, { message: 'NAME_REQUIRED' })
-  name?: string;
+  @IsString({ message: 'FIRST_NAME_REQUIRED' })
+  @MinLength(1, { message: 'FIRST_NAME_REQUIRED' })
+  firstName?: string;
+
+  @IsOptional()
+  @IsString({ message: 'LAST_NAME_REQUIRED' })
+  @MinLength(1, { message: 'LAST_NAME_REQUIRED' })
+  lastName?: string;
 
   @IsOptional()
   @IsEnum(Role, { message: 'ROLE_INVALID' })

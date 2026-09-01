@@ -1,18 +1,25 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
+import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ChangePasswordDto } from './dto/change-password.dto.js';
 import type { CreateUserDto } from './dto/create-user.dto.js';
+import type { UpdateProfileDto } from './dto/update-profile.dto.js';
 import type { UpdateUserDto } from './dto/update-user.dto.js';
 
 const PUBLIC_USER_SELECT = {
   id: true,
   email: true,
-  name: true,
+  firstName: true,
+  lastName: true,
   role: true,
   isActive: true,
   createdAt: true,
 } as const;
+
+function generateTempPassword(): string {
+  return randomBytes(9).toString('base64url');
+}
 
 @Injectable()
 export class UsersService {
@@ -42,7 +49,7 @@ export class UsersService {
 
     const passwordHash = await argon2.hash(dto.password);
     return this.prisma.user.create({
-      data: { email: dto.email, name: dto.name, passwordHash, role: dto.role },
+      data: { email: dto.email, firstName: dto.firstName, lastName: dto.lastName, passwordHash, role: dto.role },
       select: PUBLIC_USER_SELECT,
     });
   }
@@ -77,7 +84,15 @@ export class UsersService {
 
     return this.prisma.user.update({
       where: { id },
-      data: { email: dto.email, name: dto.name, role: dto.role, isActive: dto.isActive },
+      data: { email: dto.email, firstName: dto.firstName, lastName: dto.lastName, role: dto.role, isActive: dto.isActive },
+      select: PUBLIC_USER_SELECT,
+    });
+  }
+
+  async updateOwnProfile(userId: string, dto: UpdateProfileDto) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { firstName: dto.firstName, lastName: dto.lastName },
       select: PUBLIC_USER_SELECT,
     });
   }
@@ -100,5 +115,17 @@ export class UsersService {
     const passwordHash = await argon2.hash(dto.newPassword);
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
     return { success: true };
+  }
+
+  async resetPassword(id: string) {
+    const user = await this.findById(id);
+    if (!user) {
+      throw new NotFoundException({ statusCode: 404, error: 'USER_NOT_FOUND', codes: ['USER_NOT_FOUND'] });
+    }
+
+    const password = generateTempPassword();
+    const passwordHash = await argon2.hash(password);
+    await this.prisma.user.update({ where: { id }, data: { passwordHash } });
+    return { password };
   }
 }
