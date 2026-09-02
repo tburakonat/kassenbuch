@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { translateApiError } from '../../api/errors'
 import type { Role } from '../../auth/AuthContext'
 import { Button } from '../../components/ui/Button'
 import { Field, SelectInput, TextInput } from '../../components/ui/Field'
-import { Sheet } from '../../components/ui/Sheet'
+import { Sheet, type SheetHandle } from '../../components/ui/Sheet'
 import { usersApi } from './api'
 
 const ROLES: Role[] = ['ADMIN', 'EDITOR', 'VIEWER']
@@ -12,11 +12,13 @@ const FORM_ID = 'user-form'
 
 interface UserFormProps {
   onCreated: () => void
+  /** Wird gerufen, wenn das Sheet fertig ausgefahren ist — dann darf unmountet werden. */
   onClose: () => void
 }
 
 export function UserForm({ onCreated, onClose }: UserFormProps) {
   const { t } = useTranslation()
+  const sheet = useRef<SheetHandle>(null)
   const [email, setEmail] = useState('')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -32,6 +34,7 @@ export function UserForm({ onCreated, onClose }: UserFormProps) {
     try {
       await usersApi.create({ email, firstName, lastName, password, role })
       onCreated()
+      sheet.current?.close()
     } catch (err) {
       setError(translateApiError(t, err))
     } finally {
@@ -41,6 +44,7 @@ export function UserForm({ onCreated, onClose }: UserFormProps) {
 
   return (
     <Sheet
+      ref={sheet}
       title={t('users.formTitle')}
       onClose={onClose}
       footer={
@@ -55,7 +59,6 @@ export function UserForm({ onCreated, onClose }: UserFormProps) {
             id="user-first-name"
             type="text"
             required
-            autoFocus
             autoComplete="given-name"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}

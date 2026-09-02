@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { translateApiError } from '../../api/errors'
 import { Button } from '../../components/ui/Button'
 import { Field, TextInput } from '../../components/ui/Field'
 import { Segmented } from '../../components/ui/Segmented'
-import { Sheet } from '../../components/ui/Sheet'
+import { Sheet, type SheetHandle } from '../../components/ui/Sheet'
 import { transactionsApi } from './api'
 import { todayIso } from './formatters'
 import type { TransactionType } from './types'
@@ -13,6 +13,7 @@ const FORM_ID = 'transaction-form'
 
 interface TransactionFormProps {
   onCreated: () => void
+  /** Wird gerufen, wenn das Sheet fertig ausgefahren ist — dann darf unmountet werden. */
   onClose: () => void
 }
 
@@ -22,6 +23,7 @@ interface TransactionFormProps {
  */
 export function TransactionForm({ onCreated, onClose }: TransactionFormProps) {
   const { t } = useTranslation()
+  const sheet = useRef<SheetHandle>(null)
   const [date, setDate] = useState(todayIso())
   const [description, setDescription] = useState('')
   const [type, setType] = useState<TransactionType>('EINNAHME')
@@ -36,6 +38,7 @@ export function TransactionForm({ onCreated, onClose }: TransactionFormProps) {
     try {
       await transactionsApi.create({ date, description, type, amount: Number(amount.replace(',', '.')) })
       onCreated()
+      sheet.current?.close()
     } catch (err) {
       setError(translateApiError(t, err))
     } finally {
@@ -45,11 +48,12 @@ export function TransactionForm({ onCreated, onClose }: TransactionFormProps) {
 
   return (
     <Sheet
+      ref={sheet}
       title={t('form.title')}
       onClose={onClose}
       footer={
-        // Liegt ausserhalb des <form>, wird ueber form={FORM_ID} zugeordnet —
-        // so bleibt der Absenden-Knopf beim Scrollen sichtbar.
+        // Liegt ausserhalb des <form> und wird ueber form={FORM_ID}
+        // zugeordnet — so bleibt der Knopf beim Scrollen sichtbar.
         <Button type="submit" form={FORM_ID} fullWidth disabled={submitting}>
           {submitting ? t('form.submitting') : t('form.submit')}
         </Button>
@@ -61,7 +65,6 @@ export function TransactionForm({ onCreated, onClose }: TransactionFormProps) {
             id="tx-description"
             type="text"
             required
-            autoFocus
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={t('form.descriptionPlaceholder')}

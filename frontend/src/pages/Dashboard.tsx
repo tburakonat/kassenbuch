@@ -34,7 +34,6 @@ export function Dashboard() {
   }
 
   const handleCreated = async () => {
-    setFormOpen(false)
     showToast(t('toast.created'))
     await refresh()
   }

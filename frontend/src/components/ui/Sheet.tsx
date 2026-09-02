@@ -1,14 +1,25 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Drawer } from 'vaul'
 import { IconButton } from './Button'
 import { IconClose } from './icons'
 
-const FOCUSABLE =
-  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+/** Entspricht Vauls TRANSITIONS.DURATION von 0,5 s (siehe vaul/style.css). */
+const CLOSE_ANIMATION_MS = 500
+
+export interface SheetHandle {
+  /**
+   * Faehrt das Sheet aus und meldet dem Aufrufer erst danach `onClose`.
+   * Inhalte muessen hierueber schliessen und nicht direkt `onClose` rufen,
+   * sonst haengt die Komponente aus dem Baum, bevor die Animation lief.
+   */
+  close: () => void
+}
 
 interface SheetProps {
+  ref?: Ref<SheetHandle>
   title: string
+  /** Wird gerufen, wenn das Sheet fertig ausgefahren ist — dann darf der Aufrufer unmounten. */
   onClose: () => void
   children: ReactNode
   /** Aktionsleiste am unteren Rand, bleibt beim Scrollen des Inhalts sichtbar. */
@@ -16,86 +27,99 @@ interface SheetProps {
 }
 
 /**
- * Von unten einfahrendes Bottom-Sheet — das mobile Gegenstueck zum Dialog.
- * Ab sm: zentriert es sich als klassischer Dialog, damit es auf dem Desktop
- * nicht am Fensterrand klebt.
+ * Von unten einfahrendes Bottom-Sheet auf Basis von Vaul (Radix Dialog).
+ *
+ * Vaul bringt das mit, was hier vorher fehlte bzw. handgebaut war: Wegziehen
+ * nach unten inklusive der Entscheidung, ob eine Fingerbewegung den Inhalt
+ * scrollt oder das Sheet schliesst, Fokus-Falle, Escape, Scroll-Sperre fuer
+ * die Seite dahinter und das Hochschieben ueber die Tastatur
+ * (`repositionInputs`).
  */
-export function Sheet({ title, onClose, children, footer }: SheetProps) {
+export function Sheet({ ref, title, onClose, children, footer }: SheetProps) {
   const { t } = useTranslation()
-  const panelRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    const panel = panelRef.current
-    const previouslyFocused = document.activeElement as HTMLElement | null
-    const bodyOverflow = document.body.style.overflow
+  // Die Aufrufer rendern das Sheet bedingt (`{open && <Sheet/>}`). Vaul braucht
+  // fuer die Einfahr-Animation aber einen Wechsel von false auf true, und beim
+  // Schliessen muss die Komponente bis zum Ende der Ausfahr-Animation montiert
+  // bleiben — deshalb liegt der offen/zu-Zustand hier drin und der Aufrufer
+  // wird erst danach informiert.
+  const [open, setOpen] = useState(false)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-    // Hintergrund darf nicht mitscrollen, solange das Sheet offen ist.
-    document.body.style.overflow = 'hidden'
-    // Nur uebernehmen, wenn der Inhalt nicht schon selbst fokussiert hat
-    // (z. B. ein Feld mit autoFocus).
-    if (panel && !panel.contains(document.activeElement)) {
-      panel.focus()
-    }
+  // Der Zustandswechsel nach dem Mounten ist hier der Zweck, nicht ein
+  // Versehen: ohne ihn gibt es keinen false->true-Uebergang und damit keine
+  // Einfahr-Animation.
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(() => setOpen(true), [])
 
-    return () => {
-      document.body.style.overflow = bodyOverflow
-      previouslyFocused?.focus()
-    }
+  useEffect(() => () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current)
   }, [])
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      onClose()
-      return
-    }
+  /**
+   * Einziger Schliessweg — sowohl fuer unsere Knoepfe als auch fuer Vaul selbst
+   * (Wegziehen, Escape, Klick aufs Overlay), das darueber via `onOpenChange`
+   * hereinkommt.
+   *
+   * Der Timer ersetzt Vauls `onAnimationEnd`: das feuert nur, wenn Vaul den
+   * Zustand selbst aendert, nicht wenn wir das kontrollierte `open`-Prop
+   * umstellen — ueber diesen Callback blieben per Knopf geschlossene Sheets
+   * montiert und liessen sich nicht wieder oeffnen.
+   */
+  const requestClose = useCallback(() => {
+    if (closeTimer.current) return
+    setOpen(false)
+    closeTimer.current = setTimeout(onClose, CLOSE_ANIMATION_MS)
+  }, [onClose])
 
-    if (event.key !== 'Tab') return
+  useImperativeHandle(ref, () => ({ close: requestClose }), [requestClose])
 
-    // Fokus im Sheet halten, statt hinter das Overlay zu wandern.
-    const focusable = [...(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
-    if (focusable.length === 0) return
+  return (
+    <Drawer.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) requestClose()
+      }}
+      repositionInputs
+    >
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 z-40 bg-overlay" />
 
-    const first = focusable[0]
-    const last = focusable[focusable.length - 1]
+        {/* Der Hintergrund muss auf diesem Element sitzen: Vaul zieht ihn ueber
+            ein ::after unter das Sheet weiter, sonst klafft beim Ueberziehen
+            eine Luecke. */}
+        <Drawer.Content
+          ref={contentRef}
+          tabIndex={-1}
+          aria-describedby={undefined}
+          onOpenAutoFocus={(event) => {
+            // Radix wuerde das erste Feld fokussieren, wodurch iOS sofort die
+            // Tastatur aufzieht. Den Fokus stattdessen auf das Sheet selbst
+            // legen: keine Tastatur, aber die Fokus-Falle hat einen Anker
+            // innerhalb des Dialogs und Tab landet in den Feldern.
+            event.preventDefault()
+            contentRef.current?.focus()
+          }}
+          className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-h-[92%] w-full max-w-xl flex-col rounded-t-3xl bg-surface outline-none"
+        >
+          {/* Die ! sind noetig, weil Vaul sein Stylesheet erst zur Laufzeit an
+              den head haengt und [data-vaul-handle] sonst mit gleicher
+              Spezifitaet gewinnt. Gedeckte Textfarbe statt --line: die
+              Linienfarbe ist im Dark Mode zu dicht am Untergrund. */}
+          <Drawer.Handle className="mt-3 mb-1 !bg-fg-muted !opacity-40" />
 
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault()
-      last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault()
-      first.focus()
-    }
-  }
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line pr-2 pl-5">
+            <Drawer.Title className="py-3 text-base font-semibold text-fg">{title}</Drawer.Title>
+            <IconButton label={t('common.close')} icon={<IconClose />} onClick={requestClose} />
+          </div>
 
-  return createPortal(
-    <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center sm:p-6" onKeyDown={handleKeyDown}>
-      <div
-        className="animate-overlay absolute inset-0 bg-overlay"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        tabIndex={-1}
-        className="animate-sheet relative flex max-h-[90dvh] w-full max-w-xl flex-col rounded-t-3xl bg-surface outline-none sm:max-h-[85dvh] sm:rounded-3xl"
-      >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line pr-2 pl-5">
-          {/* Griffleiste: rein visueller Hinweis, dass das Panel von unten kommt. */}
-          <div className="pointer-events-none absolute inset-x-0 top-2 mx-auto h-1 w-10 rounded-full bg-line sm:hidden" />
-          <h2 className="py-4 text-base font-semibold text-fg">{title}</h2>
-          <IconButton label={t('common.close')} icon={<IconClose />} onClick={onClose} />
-        </div>
+          <div className="flex-1 overflow-x-hidden overflow-y-auto px-5 py-5">{children}</div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
-
-        {footer && <div className="shrink-0 border-t border-line px-5 py-4 pb-safe">{footer}</div>}
-        {!footer && <div className="pb-safe" />}
-      </div>
-    </div>,
-    document.body,
+          {footer && <div className="shrink-0 border-t border-line px-5 py-4 pb-safe">{footer}</div>}
+          {!footer && <div className="pb-safe" />}
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
   )
 }

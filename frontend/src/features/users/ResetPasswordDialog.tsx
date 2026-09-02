@@ -1,21 +1,25 @@
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/Button'
-import { Sheet } from '../../components/ui/Sheet'
+import { Sheet, type SheetHandle } from '../../components/ui/Sheet'
 
 interface ResetPasswordDialogProps {
   password: string
+  /** Wird gerufen, wenn das Sheet fertig ausgefahren ist. */
   onClose: () => void
 }
 
 export function ResetPasswordDialog({ password, onClose }: ResetPasswordDialogProps) {
   const { t } = useTranslation()
+  const sheet = useRef<SheetHandle>(null)
 
   return (
     <Sheet
+      ref={sheet}
       title={t('users.resetPasswordDialogTitle')}
       onClose={onClose}
       footer={
-        <Button fullWidth onClick={onClose}>
+        <Button fullWidth onClick={() => sheet.current?.close()}>
           {t('common.close')}
         </Button>
       }

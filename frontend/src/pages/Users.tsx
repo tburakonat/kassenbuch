@@ -52,7 +52,6 @@ export function Users() {
   }
 
   const handleCreated = async () => {
-    setFormOpen(false)
     showToast(t('users.created'))
     await refresh()
   }

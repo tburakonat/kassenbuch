@@ -1,29 +1,42 @@
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from './Button'
-import { Sheet } from './Sheet'
+import { Sheet, type SheetHandle } from './Sheet'
 
 interface ConfirmDialogProps {
   title: string
   body: string
   confirmLabel: string
   onConfirm: () => void
-  onCancel: () => void
+  /** Wird nach dem Ausfahren gerufen — egal ob bestaetigt, abgebrochen oder weggezogen. */
+  onClose: () => void
 }
 
 /** Bestaetigung fuer destruktive Aktionen (Eintrag loeschen, Benutzer deaktivieren). */
-export function ConfirmDialog({ title, body, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, body, confirmLabel, onConfirm, onClose }: ConfirmDialogProps) {
   const { t } = useTranslation()
+  const sheet = useRef<SheetHandle>(null)
 
   return (
     <Sheet
+      ref={sheet}
       title={title}
-      onClose={onCancel}
+      onClose={onClose}
       footer={
         <div className="flex gap-3">
-          <Button variant="secondary" fullWidth onClick={onCancel}>
+          <Button variant="secondary" fullWidth onClick={() => sheet.current?.close()}>
             {t('common.cancel')}
           </Button>
-          <Button variant="danger" fullWidth onClick={onConfirm}>
+          <Button
+            variant="danger"
+            fullWidth
+            onClick={() => {
+              // Die Aktion laeuft, waehrend das Sheet ausfaehrt — die
+              // Rueckmeldung kommt ueber den Toast.
+              onConfirm()
+              sheet.current?.close()
+            }}
+          >
             {confirmLabel}
           </Button>
         </div>

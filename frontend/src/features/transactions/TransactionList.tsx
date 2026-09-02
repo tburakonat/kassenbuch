@@ -26,12 +26,6 @@ export function TransactionList({
   const lang = i18n.resolvedLanguage ?? 'de'
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null)
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget) return
-    await onDelete(deleteTarget.id)
-    setDeleteTarget(null)
-  }
-
   if (transactions.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
@@ -92,8 +86,8 @@ export function TransactionList({
           title={t('list.deleteConfirmTitle')}
           body={t('list.deleteConfirmBody', { description: deleteTarget.description })}
           confirmLabel={t('list.deleteConfirmYes')}
-          onCancel={() => setDeleteTarget(null)}
-          onConfirm={handleConfirmDelete}
+          onConfirm={() => void onDelete(deleteTarget.id)}
+          onClose={() => setDeleteTarget(null)}
         />
       )}
     </>

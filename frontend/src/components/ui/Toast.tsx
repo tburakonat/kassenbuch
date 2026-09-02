@@ -31,7 +31,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           role="status"
           aria-live="polite"
           /* Ueber dem FAB, damit laengere Meldungen nicht darunter verschwinden. */
-          className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+5.5rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4"
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+5.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4"
         >
           <span className="rounded-full bg-primary px-5 py-3 text-center text-sm font-medium text-on-primary shadow-lg">
             {toast.text}

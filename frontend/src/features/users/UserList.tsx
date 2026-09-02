@@ -32,12 +32,6 @@ export function UserList({
   const [deactivateTarget, setDeactivateTarget] = useState<ManagedUser | null>(null)
   const [resetPassword, setResetPassword] = useState<string | null>(null)
 
-  const handleConfirmDeactivate = async () => {
-    if (!deactivateTarget) return
-    await onDeactivate(deactivateTarget.id)
-    setDeactivateTarget(null)
-  }
-
   const handleResetPassword = async (id: string) => {
     setResetPassword(await onResetPassword(id))
   }
@@ -99,8 +93,8 @@ export function UserList({
           title={t('users.deactivateConfirmTitle')}
           body={t('users.deactivateConfirmBody', { name: formatFullName(deactivateTarget) })}
           confirmLabel={t('users.deactivateConfirmYes')}
-          onCancel={() => setDeactivateTarget(null)}
-          onConfirm={handleConfirmDeactivate}
+          onConfirm={() => void onDeactivate(deactivateTarget.id)}
+          onClose={() => setDeactivateTarget(null)}
         />
       )}
 
