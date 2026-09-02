@@ -15,7 +15,7 @@ interface FieldProps {
 
 export function Field({ label, htmlFor, children }: FieldProps) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <label className="text-xs font-semibold tracking-wide text-fg-muted uppercase" htmlFor={htmlFor}>
         {label}
       </label>

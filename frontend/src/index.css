@@ -126,7 +126,27 @@
     background-color: var(--bg-page);
     color: var(--fg-primary);
     -webkit-tap-highlight-color: transparent;
+    /* Bewusst clip und nicht hidden: hidden wuerde den Body zum
+       Scroll-Container machen und die sticky Kopfzeile aushebeln. */
+    overflow-x: clip;
   }
+
+  input[type="date"] {
+    /* WebKit gibt Datumsfeldern eine intrinsische Breite, die width:100%
+       ignoriert — ohne appearance:none laeuft das Feld aus dem Sheet heraus
+       und macht es horizontal scrollbar. */
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  input[type="date"]::-webkit-date-and-time-value {
+    min-width: 0;
+    text-align: left;
+  }
+
 
   :focus-visible {
     outline: 2px solid var(--brand-primary);
