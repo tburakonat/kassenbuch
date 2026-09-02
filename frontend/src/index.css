@@ -1,2 +1,180 @@
 @import "tailwindcss";
-@config "../tailwind.config.ts";
+
+/* ---------------------------------------------------------------------------
+   Farbpalette Kassenbuch (Petrol / Sand / Gold).
+
+   Die Rohwerte stehen als CSS-Variablen, damit sie pro Farbschema neu belegt
+   werden koennen; das @theme-inline-Block unten macht daraus
+   Tailwind-Utilities, die die Variable *referenzieren* statt ihren Wert
+   einzubacken. Deshalb genuegt ueberall "bg-surface" / "text-fg" — der Dark
+   Mode passiert ohne eine einzige dark:-Variante.
+--------------------------------------------------------------------------- */
+:root {
+  color-scheme: light dark;
+
+  --bg-page: #edeae0;
+  --bg-surface: #f5f2ea;
+  --brand-primary: #1f5c57;
+  --brand-primary-hover: #17453f;
+  --brand-on-primary: #f5f2ea;
+  --brand-secondary: #b98c82;
+  --brand-accent: #c9a227;
+  --fg-primary: #2b3a39;
+  --fg-secondary: #5c6b69;
+  --state-success: #4f7965;
+  --state-warning: #a9584c;
+  --state-on-warning: #f5f2ea;
+  --line: #dad5c8;
+  --overlay: rgb(43 58 57 / 0.5);
+  --hero-bg: #1f5c57;
+  --hero-fg: #edeae2;
+  --hero-accent: #e0b84d;
+}
+
+/* Automatisch dem System folgen. [data-theme="light"] laesst einen spaeter
+   nachruestbaren manuellen Umschalter das Systemschema uebersteuern. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-page: #16211f;
+    --bg-surface: #1e2c2a;
+    --brand-primary: #4fa69d;
+    --brand-primary-hover: #62b8af;
+    --brand-on-primary: #10201e;
+    --brand-secondary: #d3a69c;
+    --brand-accent: #e0b84d;
+    --fg-primary: #edeae2;
+    --fg-secondary: #a9b5b2;
+    --state-success: #6fb89c;
+    --state-warning: #d98366;
+    --state-on-warning: #16211f;
+    --line: #2e3e3b;
+    --overlay: rgb(6 12 11 / 0.6);
+    --hero-bg: #1a413c;
+    --hero-fg: #edeae2;
+    --hero-accent: #e0b84d;
+  }
+}
+
+[data-theme="dark"] {
+  --bg-page: #16211f;
+  --bg-surface: #1e2c2a;
+  --brand-primary: #4fa69d;
+  --brand-primary-hover: #62b8af;
+  --brand-on-primary: #10201e;
+  --brand-secondary: #d3a69c;
+  --brand-accent: #e0b84d;
+  --fg-primary: #edeae2;
+  --fg-secondary: #a9b5b2;
+  --state-success: #6fb89c;
+  --state-warning: #d98366;
+  --state-on-warning: #16211f;
+  --line: #2e3e3b;
+  --overlay: rgb(6 12 11 / 0.6);
+  --hero-bg: #1a413c;
+  --hero-fg: #edeae2;
+  --hero-accent: #e0b84d;
+}
+
+/* Getoente Flaechen fuer Badges. color-mix wird erst am Verwendungsort
+   aufgeloest, greift also automatisch auf die Werte des aktiven Schemas zu. */
+:root,
+[data-theme="dark"] {
+  --tint-income: color-mix(in srgb, var(--state-success) 16%, var(--bg-surface));
+  --tint-expense: color-mix(in srgb, var(--state-warning) 16%, var(--bg-surface));
+  --tint-neutral: color-mix(in srgb, var(--fg-secondary) 12%, var(--bg-surface));
+  --tint-primary: color-mix(in srgb, var(--brand-primary) 12%, var(--bg-surface));
+}
+
+@theme inline {
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-primary: var(--brand-primary);
+  --color-primary-hover: var(--brand-primary-hover);
+  --color-on-primary: var(--brand-on-primary);
+  --color-secondary: var(--brand-secondary);
+  --color-accent: var(--brand-accent);
+  --color-fg: var(--fg-primary);
+  --color-fg-muted: var(--fg-secondary);
+  --color-income: var(--state-success);
+  --color-expense: var(--state-warning);
+  --color-on-expense: var(--state-on-warning);
+  --color-line: var(--line);
+  --color-overlay: var(--overlay);
+  --color-tint-income: var(--tint-income);
+  --color-tint-expense: var(--tint-expense);
+  --color-tint-neutral: var(--tint-neutral);
+  --color-tint-primary: var(--tint-primary);
+  --color-hero: var(--hero-bg);
+  --color-hero-fg: var(--hero-fg);
+  --color-hero-accent: var(--hero-accent);
+}
+
+/* Bewusst ohne "inline": so landet --spacing-nav auch als CSS-Variable im
+   :root und kann in calc() verrechnet werden, nicht nur in Utilities wie
+   h-nav. Hoehe der unteren Tab-Leiste, ohne Safe-Area. */
+@theme {
+  --spacing-nav: 4rem;
+}
+
+@layer base {
+  html {
+    /* Verhindert, dass iOS beim Drehen die Schrift eigenmaechtig skaliert. */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--bg-page);
+    color: var(--fg-primary);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Bewegung fuer das Bottom-Sheet. Bewusst als normale Klassen und nicht als
+   @utility, damit prefers-reduced-motion direkt daneben stehen kann. */
+@keyframes sheet-rise {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-sheet {
+  animation: sheet-rise 0.22s ease-out;
+}
+
+.animate-overlay {
+  animation: overlay-fade 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet,
+  .animate-overlay {
+    animation: none;
+  }
+}
