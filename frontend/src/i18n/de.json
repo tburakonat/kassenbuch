@@ -2,23 +2,33 @@
   "app": {
     "name": "Kasa Defteri"
   },
+  "common": {
+    "loading": "Lädt…",
+    "close": "Schließen",
+    "cancel": "Abbrechen"
+  },
+  "nav": {
+    "overview": "Übersicht",
+    "users": "Benutzer",
+    "profile": "Profil"
+  },
+  "actions": {
+    "newTransaction": "Neuen Eintrag anlegen",
+    "newUser": "Neuen Benutzer anlegen"
+  },
   "auth": {
-    "title": "Anmelden",
+    "subtitle": "Finanzverwaltung der Frauenabteilung",
     "emailLabel": "E-Mail",
     "passwordLabel": "Passwort",
     "submit": "Anmelden",
     "submitting": "Wird angemeldet…"
   },
-  "header": {
-    "loggedInAs": "Eingeloggt als {{name}}",
-    "logout": "Abmelden"
-  },
   "dashboard": {
     "title": "Kasa Defteri"
   },
   "summary": {
-    "income": "Einnahmen gesamt",
-    "expense": "Ausgaben gesamt",
+    "income": "Einnahmen",
+    "expense": "Ausgaben",
     "balance": "Saldo"
   },
   "form": {
@@ -30,10 +40,11 @@
     "typeIncome": "Einnahme",
     "typeExpense": "Ausgabe",
     "amountLabel": "Betrag (€)",
-    "submit": "+ Hinzufügen",
+    "submit": "Hinzufügen",
     "submitting": "Wird gespeichert…"
   },
   "filters": {
+    "title": "Filter",
     "monthLabel": "Monat",
     "allMonths": "Alle Monate",
     "typeLabel": "Art",
@@ -42,18 +53,13 @@
   },
   "list": {
     "title": "Einträge",
-    "export": "⬇ Als CSV exportieren",
-    "dateHeader": "Datum",
-    "descriptionHeader": "Beschreibung",
-    "typeHeader": "Art",
-    "amountHeader": "Betrag",
+    "export": "Als CSV exportieren",
     "deleteAction": "Eintrag löschen",
     "deleteConfirmTitle": "Eintrag löschen",
     "deleteConfirmBody": "Möchten Sie den Eintrag „{{description}}“ wirklich löschen? Dies kann nicht rückgängig gemacht werden.",
-    "deleteConfirmCancel": "Abbrechen",
     "deleteConfirmYes": "Ja, löschen",
     "emptyTitleNoData": "Noch keine Einträge",
-    "emptyBodyNoData": "Fügen Sie über das Formular oben Ihren ersten Einnahme- oder Ausgabeeintrag hinzu.",
+    "emptyBodyNoData": "Legen Sie über den Plus-Knopf unten rechts Ihren ersten Einnahme- oder Ausgabeeintrag an.",
     "emptyTitleFiltered": "Keine passenden Einträge",
     "emptyBodyFiltered": "Für die gewählten Filter gibt es keine Einträge. Setzen Sie die Filter zurück, um alle Einträge zu sehen."
   },
@@ -63,8 +69,6 @@
     "exportFailed": "CSV-Export fehlgeschlagen."
   },
   "users": {
-    "navLink": "Benutzerverwaltung",
-    "backToDashboard": "← Zurück zum Dashboard",
     "pageTitle": "Benutzerverwaltung",
     "formTitle": "Neuen Benutzer anlegen",
     "listTitle": "Benutzer",
@@ -73,14 +77,11 @@
     "emailLabel": "E-Mail",
     "passwordLabel": "Passwort",
     "roleLabel": "Rolle",
-    "submit": "+ Anlegen",
+    "submit": "Anlegen",
     "submitting": "Wird gespeichert…",
     "created": "Benutzer angelegt.",
     "deactivated": "Benutzer deaktiviert.",
-    "nameHeader": "Name",
-    "emailHeader": "E-Mail",
     "roleHeader": "Rolle",
-    "statusHeader": "Status",
     "statusActive": "Aktiv",
     "statusInactive": "Inaktiv",
     "you": "Sie",
@@ -88,7 +89,6 @@
     "reactivateAction": "Reaktivieren",
     "deactivateConfirmTitle": "Benutzer deaktivieren",
     "deactivateConfirmBody": "Möchten Sie „{{name}}“ wirklich deaktivieren? Diese Person kann sich danach nicht mehr einloggen.",
-    "deactivateConfirmCancel": "Abbrechen",
     "deactivateConfirmYes": "Ja, deaktivieren",
     "role": {
       "ADMIN": "Admin",
@@ -103,13 +103,20 @@
     "resetPasswordAction": "Passwort zurücksetzen",
     "resetPasswordDialogTitle": "Neues Passwort",
     "resetPasswordDialogBody": "Dieses Passwort wird nur jetzt angezeigt. Bitte notieren Sie es und geben Sie es der Person persönlich weiter.",
-    "resetPasswordDialogClose": "Schließen",
-    "profileLink": "Profil",
     "profileTitle": "Profil",
-    "profileSectionTitle": "Profil",
+    "profileSectionTitle": "Persönliche Daten",
     "emailReadonlyLabel": "E-Mail",
     "saveProfile": "Speichern",
     "profileSaved": "Profil gespeichert."
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "language": "Sprache",
+    "languageName": {
+      "de": "Deutsch",
+      "tr": "Türkçe"
+    },
+    "logout": "Abmelden"
   },
   "errors": {
     "EMAIL_INVALID": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",

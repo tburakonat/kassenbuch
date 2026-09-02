@@ -4,6 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { translateApiError } from '../api/errors'
 import { useAuth } from '../auth/AuthContext'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
+import { Button } from '../components/ui/Button'
+import { Field, TextInput } from '../components/ui/Field'
+import { IconLedger } from '../components/ui/icons'
 
 export function Login() {
   const { login } = useAuth()
@@ -29,48 +32,49 @@ export function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-4 flex justify-end">
+    <div className="flex min-h-dvh flex-col justify-center bg-page px-5 py-10 pt-safe pb-safe">
+      <div className="mx-auto w-full max-w-sm">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary text-on-primary">
+            <IconLedger className="size-7" />
+          </div>
+          <h1 className="text-2xl font-bold text-fg">{t('app.name')}</h1>
+          <p className="mt-1 text-sm text-fg-muted">{t('auth.subtitle')}</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
+          <Field label={t('auth.emailLabel')} htmlFor="email">
+            <TextInput
+              id="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
+
+          <Field label={t('auth.passwordLabel')} htmlFor="password">
+            <TextInput
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </Field>
+
+          {error && <p className="text-sm font-medium text-expense">{error}</p>}
+
+          <Button type="submit" fullWidth disabled={submitting}>
+            {submitting ? t('auth.submitting') : t('auth.submit')}
+          </Button>
+        </form>
+
+        <div className="mt-8 flex justify-center">
           <LanguageSwitcher />
         </div>
-        <form onSubmit={handleSubmit} className="rounded-lg bg-white p-8 shadow">
-          <h1 className="mb-6 text-2xl font-semibold text-gray-900">{t('auth.title')}</h1>
-
-          <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="email">
-            {t('auth.emailLabel')}
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mb-4 w-full rounded border border-gray-300 px-3 py-2 text-base focus:border-blue-500 focus:outline-none"
-          />
-
-          <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="password">
-            {t('auth.passwordLabel')}
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mb-4 w-full rounded border border-gray-300 px-3 py-2 text-base focus:border-blue-500 focus:outline-none"
-          />
-
-          {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            {submitting ? t('auth.submitting') : t('auth.submit')}
-          </button>
-        </form>
       </div>
     </div>
   )

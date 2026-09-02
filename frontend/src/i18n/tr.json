@@ -2,23 +2,33 @@
   "app": {
     "name": "Kasa Defteri"
   },
+  "common": {
+    "loading": "Yükleniyor…",
+    "close": "Kapat",
+    "cancel": "Vazgeç"
+  },
+  "nav": {
+    "overview": "Genel Bakış",
+    "users": "Kullanıcılar",
+    "profile": "Profil"
+  },
+  "actions": {
+    "newTransaction": "Yeni kayıt ekle",
+    "newUser": "Yeni kullanıcı ekle"
+  },
   "auth": {
-    "title": "Giriş Yap",
+    "subtitle": "Kadınlar Kolu mali yönetimi",
     "emailLabel": "E-posta",
     "passwordLabel": "Şifre",
     "submit": "Giriş Yap",
     "submitting": "Giriş yapılıyor…"
   },
-  "header": {
-    "loggedInAs": "{{name}} olarak giriş yapıldı",
-    "logout": "Çıkış"
-  },
   "dashboard": {
     "title": "Kasa Defteri"
   },
   "summary": {
-    "income": "Toplam Gelir",
-    "expense": "Toplam Gider",
+    "income": "Gelir",
+    "expense": "Gider",
     "balance": "Bakiye"
   },
   "form": {
@@ -30,10 +40,11 @@
     "typeIncome": "Gelir",
     "typeExpense": "Gider",
     "amountLabel": "Tutar (€)",
-    "submit": "+ Ekle",
+    "submit": "Ekle",
     "submitting": "Kaydediliyor…"
   },
   "filters": {
+    "title": "Filtre",
     "monthLabel": "Ay",
     "allMonths": "Tüm Aylar",
     "typeLabel": "Tür",
@@ -42,18 +53,13 @@
   },
   "list": {
     "title": "Kayıtlar",
-    "export": "⬇ CSV Olarak Dışa Aktar",
-    "dateHeader": "Tarih",
-    "descriptionHeader": "Açıklama",
-    "typeHeader": "Tür",
-    "amountHeader": "Tutar",
+    "export": "CSV olarak dışa aktar",
     "deleteAction": "Kaydı sil",
     "deleteConfirmTitle": "Kaydı Sil",
     "deleteConfirmBody": "\"{{description}}\" kaydını silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
-    "deleteConfirmCancel": "Vazgeç",
     "deleteConfirmYes": "Evet, Sil",
     "emptyTitleNoData": "Henüz kayıt yok",
-    "emptyBodyNoData": "Yukarıdaki formu kullanarak ilk gelir veya gider kaydınızı ekleyebilirsiniz.",
+    "emptyBodyNoData": "Sağ alttaki artı düğmesiyle ilk gelir veya gider kaydınızı ekleyebilirsiniz.",
     "emptyTitleFiltered": "Eşleşen kayıt bulunamadı",
     "emptyBodyFiltered": "Seçili filtrelerle eşleşen bir kayıt yok. Filtreyi sıfırlayarak tüm kayıtları görebilirsiniz."
   },
@@ -63,8 +69,6 @@
     "exportFailed": "CSV dışa aktarma başarısız oldu."
   },
   "users": {
-    "navLink": "Kullanıcı Yönetimi",
-    "backToDashboard": "← Panele dön",
     "pageTitle": "Kullanıcı Yönetimi",
     "formTitle": "Yeni Kullanıcı Ekle",
     "listTitle": "Kullanıcılar",
@@ -73,14 +77,11 @@
     "emailLabel": "E-posta",
     "passwordLabel": "Şifre",
     "roleLabel": "Rol",
-    "submit": "+ Ekle",
+    "submit": "Ekle",
     "submitting": "Kaydediliyor…",
     "created": "Kullanıcı eklendi.",
     "deactivated": "Kullanıcı devre dışı bırakıldı.",
-    "nameHeader": "Ad",
-    "emailHeader": "E-posta",
     "roleHeader": "Rol",
-    "statusHeader": "Durum",
     "statusActive": "Aktif",
     "statusInactive": "Pasif",
     "you": "Siz",
@@ -88,7 +89,6 @@
     "reactivateAction": "Yeniden Etkinleştir",
     "deactivateConfirmTitle": "Kullanıcıyı Devre Dışı Bırak",
     "deactivateConfirmBody": "\"{{name}}\" adlı kullanıcıyı devre dışı bırakmak istediğinize emin misiniz? Bu kişi artık giriş yapamayacak.",
-    "deactivateConfirmCancel": "Vazgeç",
     "deactivateConfirmYes": "Evet, Devre Dışı Bırak",
     "role": {
       "ADMIN": "Yönetici",
@@ -103,13 +103,20 @@
     "resetPasswordAction": "Şifreyi Sıfırla",
     "resetPasswordDialogTitle": "Yeni Şifre",
     "resetPasswordDialogBody": "Bu şifre yalnızca şimdi gösterilecek. Lütfen not alın ve kişiye bizzat iletin.",
-    "resetPasswordDialogClose": "Kapat",
-    "profileLink": "Profil",
     "profileTitle": "Profil",
-    "profileSectionTitle": "Profil",
+    "profileSectionTitle": "Kişisel Bilgiler",
     "emailReadonlyLabel": "E-posta",
     "saveProfile": "Kaydet",
     "profileSaved": "Profil kaydedildi."
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "language": "Dil",
+    "languageName": {
+      "de": "Deutsch",
+      "tr": "Türkçe"
+    },
+    "logout": "Çıkış"
   },
   "errors": {
     "EMAIL_INVALID": "Lütfen geçerli bir e-posta adresi girin.",

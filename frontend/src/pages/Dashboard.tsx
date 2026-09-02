@@ -1,45 +1,42 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
 import { translateApiError } from '../api/errors'
-import { LanguageSwitcher } from '../components/LanguageSwitcher'
-import { Toast } from '../components/Toast'
 import { useAuth } from '../auth/AuthContext'
-import { formatFullName } from '../utils/formatName'
+import { IconButton } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
+import { IconDownload } from '../components/ui/icons'
+import { useToast } from '../components/ui/Toast'
 import { transactionsApi } from '../features/transactions/api'
 import { Filters } from '../features/transactions/Filters'
 import { SummaryCards } from '../features/transactions/SummaryCards'
 import { TransactionForm } from '../features/transactions/TransactionForm'
 import { TransactionList } from '../features/transactions/TransactionList'
 import { useTransactions } from '../features/transactions/useTransactions'
+import { Fab } from '../layout/Fab'
+import { Page } from '../layout/Page'
 
 export function Dashboard() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
+  const { user } = useAuth()
   const { t, i18n } = useTranslation()
   const { filters, setFilters, transactions, summary, availableMonths, refresh } = useTransactions()
-  const [toast, setToast] = useState<string | null>(null)
+  const showToast = useToast()
+  const [formOpen, setFormOpen] = useState(false)
   const canEdit = user?.role !== 'VIEWER'
-
-  useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 2500)
-    return () => clearTimeout(timer)
-  }, [toast])
-
-  const handleLogout = async () => {
-    await logout()
-    navigate('/login')
-  }
 
   const handleDelete = async (id: string) => {
     try {
       await transactionsApi.remove(id)
-      setToast(t('toast.deleted'))
+      showToast(t('toast.deleted'))
       await refresh()
     } catch (err) {
-      setToast(translateApiError(t, err))
+      showToast(translateApiError(t, err))
     }
+  }
+
+  const handleCreated = async () => {
+    setFormOpen(false)
+    showToast(t('toast.created'))
+    await refresh()
   }
 
   const handleExport = async () => {
@@ -54,55 +51,23 @@ export function Dashboard() {
       link.remove()
       URL.revokeObjectURL(url)
     } catch {
-      setToast(t('toast.exportFailed'))
+      showToast(t('toast.exportFailed'))
     }
   }
 
   const filtersActive = Boolean(filters.month || filters.type)
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3.5 sm:px-10">
-        <span className="truncate text-lg font-bold text-gray-900">{t('dashboard.title')}</span>
-        <div className="flex flex-none items-center gap-3.5">
-          <LanguageSwitcher />
-          {user?.role === 'ADMIN' && (
-            <button onClick={() => navigate('/users')} className="text-sm font-semibold text-gray-600 hover:text-gray-900">
-              {t('users.navLink')}
-            </button>
-          )}
-          <button onClick={() => navigate('/profile')} className="text-sm font-semibold text-gray-600 hover:text-gray-900">
-            {t('users.profileLink')}
-          </button>
-          {user && <span className="hidden text-sm text-gray-600 sm:inline">{t('header.loggedInAs', { name: formatFullName(user) })}</span>}
-          <button
-            onClick={handleLogout}
-            className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-600"
-          >
-            {t('header.logout')}
-          </button>
-        </div>
-      </header>
-
-      <main className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 sm:px-10 sm:py-8">
+    <>
+      <Page
+        title={t('dashboard.title')}
+        action={<IconButton label={t('list.export')} icon={<IconDownload />} onClick={handleExport} />}
+      >
         <SummaryCards summary={summary} />
-
-        {canEdit && <TransactionForm onCreated={() => refresh()} />}
 
         <Filters filters={filters} availableMonths={availableMonths} onChange={setFilters} />
 
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-gray-900">{t('list.title')}</h2>
-            <button
-              type="button"
-              onClick={handleExport}
-              className="rounded-lg border border-amber-500 px-3.5 py-2 text-sm font-bold text-amber-700"
-            >
-              {t('list.export')}
-            </button>
-          </div>
-
+        <Card title={t('list.title')} flush>
           <TransactionList
             transactions={transactions}
             filtersActive={filtersActive}
@@ -110,10 +75,12 @@ export function Dashboard() {
             onResetFilters={() => setFilters({})}
             canEdit={canEdit}
           />
-        </div>
-      </main>
+        </Card>
+      </Page>
 
-      {toast && <Toast message={toast} />}
-    </div>
+      {canEdit && <Fab label={t('actions.newTransaction')} onClick={() => setFormOpen(true)} />}
+
+      {formOpen && <TransactionForm onCreated={handleCreated} onClose={() => setFormOpen(false)} />}
+    </>
   )
 }

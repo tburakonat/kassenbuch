@@ -1,67 +1,73 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
-import { Toast } from '../components/Toast'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
+import { IconLogout } from '../components/ui/icons'
+import { useToast } from '../components/ui/Toast'
 import { ChangePasswordForm } from '../features/users/ChangePasswordForm'
 import { EditProfileForm } from '../features/users/EditProfileForm'
+import { Page } from '../layout/Page'
+import { formatFullName } from '../utils/formatName'
 
 export function Profile() {
   const { user, logout, refreshUser } = useAuth()
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const [toast, setToast] = useState<string | null>(null)
+  const showToast = useToast()
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 2500)
-    return () => clearTimeout(timer)
-  }, [toast])
+  if (!user) return null
 
   const handleLogout = async () => {
     await logout()
     navigate('/login')
   }
 
-  if (!user) return null
+  const initials = `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3.5 sm:px-10">
-        <div className="flex items-center gap-4">
-          <span className="truncate text-lg font-bold text-gray-900">{t('users.profileTitle')}</span>
-          <button onClick={() => navigate('/dashboard')} className="text-sm font-semibold text-gray-600 hover:text-gray-900">
-            {t('users.backToDashboard')}
-          </button>
+    <Page title={t('users.profileTitle')}>
+      <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+        <div
+          aria-hidden="true"
+          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-tint-primary text-lg font-bold text-primary"
+        >
+          {initials}
         </div>
-        <div className="flex flex-none items-center gap-3.5">
+        <div className="min-w-0">
+          <p className="truncate text-base font-semibold text-fg">{formatFullName(user)}</p>
+          <Badge tone="primary">{t(`users.role.${user.role}`)}</Badge>
+        </div>
+      </div>
+
+      <EditProfileForm
+        email={user.email}
+        firstName={user.firstName}
+        lastName={user.lastName}
+        role={user.role}
+        onSaved={async () => {
+          await refreshUser()
+          showToast(t('users.profileSaved'))
+        }}
+      />
+
+      <ChangePasswordForm onSuccess={() => showToast(t('users.passwordChanged'))} />
+
+      {/* Sprache und Abmelden sassen frueher in jeder Kopfzeile — hier haben
+          sie einen festen Platz und der Header bleibt mobil aufgeraeumt. */}
+      <Card title={t('settings.title')}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm font-medium text-fg">{t('settings.language')}</span>
           <LanguageSwitcher />
-          <button
-            onClick={handleLogout}
-            className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-600"
-          >
-            {t('header.logout')}
-          </button>
         </div>
-      </header>
 
-      <main className="mx-auto flex max-w-lg flex-col gap-6 px-4 py-6 sm:px-10 sm:py-8">
-        <EditProfileForm
-          email={user.email}
-          firstName={user.firstName}
-          lastName={user.lastName}
-          role={user.role}
-          onSaved={async () => {
-            await refreshUser()
-            setToast(t('users.profileSaved'))
-          }}
-        />
-
-        <ChangePasswordForm onSuccess={() => setToast(t('users.passwordChanged'))} />
-      </main>
-
-      {toast && <Toast message={toast} />}
-    </div>
+        <Button variant="secondary" fullWidth className="mt-4" onClick={handleLogout}>
+          <IconLogout className="size-5" />
+          {t('settings.logout')}
+        </Button>
+      </Card>
+    </Page>
   )
 }

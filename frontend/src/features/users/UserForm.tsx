@@ -2,11 +2,20 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { translateApiError } from '../../api/errors'
 import type { Role } from '../../auth/AuthContext'
+import { Button } from '../../components/ui/Button'
+import { Field, SelectInput, TextInput } from '../../components/ui/Field'
+import { Sheet } from '../../components/ui/Sheet'
 import { usersApi } from './api'
 
 const ROLES: Role[] = ['ADMIN', 'EDITOR', 'VIEWER']
+const FORM_ID = 'user-form'
 
-export function UserForm({ onCreated }: { onCreated: () => void }) {
+interface UserFormProps {
+  onCreated: () => void
+  onClose: () => void
+}
+
+export function UserForm({ onCreated, onClose }: UserFormProps) {
   const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [firstName, setFirstName] = useState('')
@@ -22,11 +31,6 @@ export function UserForm({ onCreated }: { onCreated: () => void }) {
     setSubmitting(true)
     try {
       await usersApi.create({ email, firstName, lastName, password, role })
-      setEmail('')
-      setFirstName('')
-      setLastName('')
-      setPassword('')
-      setRole('VIEWER')
       onCreated()
     } catch (err) {
       setError(translateApiError(t, err))
@@ -35,93 +39,74 @@ export function UserForm({ onCreated }: { onCreated: () => void }) {
     }
   }
 
-  const inputClass =
-    'box-border w-full rounded-lg border border-gray-300 px-3 py-2.5 text-base focus:border-gray-900 focus:outline-none'
-
   return (
-    <form onSubmit={handleSubmit} className="rounded-xl border border-gray-200 bg-white p-5">
-      <h2 className="mb-4 text-lg font-semibold text-gray-900">{t('users.formTitle')}</h2>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:flex-wrap">
-        <div className="flex flex-1 flex-col gap-1.5 sm:min-w-32">
-          <label className="text-xs font-semibold text-gray-600" htmlFor="user-first-name">
-            {t('users.firstNameLabel')}
-          </label>
-          <input
+    <Sheet
+      title={t('users.formTitle')}
+      onClose={onClose}
+      footer={
+        <Button type="submit" form={FORM_ID} fullWidth disabled={submitting}>
+          {submitting ? t('users.submitting') : t('users.submit')}
+        </Button>
+      }
+    >
+      <form id={FORM_ID} onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Field label={t('users.firstNameLabel')} htmlFor="user-first-name">
+          <TextInput
             id="user-first-name"
             type="text"
             required
+            autoFocus
+            autoComplete="given-name"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
-            className={inputClass}
           />
-        </div>
+        </Field>
 
-        <div className="flex flex-1 flex-col gap-1.5 sm:min-w-32">
-          <label className="text-xs font-semibold text-gray-600" htmlFor="user-last-name">
-            {t('users.lastNameLabel')}
-          </label>
-          <input
+        <Field label={t('users.lastNameLabel')} htmlFor="user-last-name">
+          <TextInput
             id="user-last-name"
             type="text"
             required
+            autoComplete="family-name"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
-            className={inputClass}
           />
-        </div>
+        </Field>
 
-        <div className="flex flex-1 flex-col gap-1.5 sm:min-w-48">
-          <label className="text-xs font-semibold text-gray-600" htmlFor="user-email">
-            {t('users.emailLabel')}
-          </label>
-          <input
+        <Field label={t('users.emailLabel')} htmlFor="user-email">
+          <TextInput
             id="user-email"
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
           />
-        </div>
+        </Field>
 
-        <div className="flex flex-col gap-1.5 sm:w-44">
-          <label className="text-xs font-semibold text-gray-600" htmlFor="user-password">
-            {t('users.passwordLabel')}
-          </label>
-          <input
+        <Field label={t('users.passwordLabel')} htmlFor="user-password">
+          <TextInput
             id="user-password"
             type="text"
             required
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
           />
-        </div>
+        </Field>
 
-        <div className="flex flex-col gap-1.5 sm:w-36">
-          <label className="text-xs font-semibold text-gray-600" htmlFor="user-role">
-            {t('users.roleLabel')}
-          </label>
-          <select id="user-role" value={role} onChange={(e) => setRole(e.target.value as Role)} className={inputClass}>
+        <Field label={t('users.roleLabel')} htmlFor="user-role">
+          <SelectInput id="user-role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
             {ROLES.map((r) => (
               <option key={r} value={r}>
                 {t(`users.role.${r}`)}
               </option>
             ))}
-          </select>
-        </div>
+          </SelectInput>
+        </Field>
 
-        {error && <p className="w-full text-sm font-medium text-red-700">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-400 disabled:opacity-50 sm:w-auto"
-        >
-          {submitting ? t('users.submitting') : t('users.submit')}
-        </button>
-      </div>
-    </form>
+        {error && <p className="text-sm font-medium text-expense">{error}</p>}
+      </form>
+    </Sheet>
   )
 }

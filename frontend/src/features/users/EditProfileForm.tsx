@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { translateApiError } from '../../api/errors'
 import type { Role } from '../../auth/AuthContext'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { Field, ReadonlyValue, TextInput } from '../../components/ui/Field'
 import { usersApi } from './api'
 
 interface EditProfileFormProps {
@@ -12,7 +15,13 @@ interface EditProfileFormProps {
   onSaved: () => void
 }
 
-export function EditProfileForm({ email, firstName: initialFirstName, lastName: initialLastName, role, onSaved }: EditProfileFormProps) {
+export function EditProfileForm({
+  email,
+  firstName: initialFirstName,
+  lastName: initialLastName,
+  role,
+  onSaved,
+}: EditProfileFormProps) {
   const { t } = useTranslation()
   const [firstName, setFirstName] = useState(initialFirstName)
   const [lastName, setLastName] = useState(initialLastName)
@@ -33,62 +42,45 @@ export function EditProfileForm({ email, firstName: initialFirstName, lastName: 
     }
   }
 
-  const inputClass =
-    'box-border w-full rounded-lg border border-gray-300 px-3 py-2.5 text-base focus:border-gray-900 focus:outline-none'
-
   return (
-    <form onSubmit={handleSubmit} className="rounded-xl border border-gray-200 bg-white p-5">
-      <h2 className="mb-4 text-lg font-semibold text-gray-900">{t('users.profileSectionTitle')}</h2>
+    <Card title={t('users.profileSectionTitle')}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Field label={t('users.emailReadonlyLabel')}>
+          <ReadonlyValue>{email}</ReadonlyValue>
+        </Field>
 
-      <div className="flex flex-col gap-4 sm:max-w-sm">
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-gray-600">{t('users.emailReadonlyLabel')}</label>
-          <p className="rounded-lg bg-gray-50 px-3 py-2.5 text-base text-gray-600">{email}</p>
-        </div>
+        <Field label={t('users.roleHeader')}>
+          <ReadonlyValue>{t(`users.role.${role}`)}</ReadonlyValue>
+        </Field>
 
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-gray-600">{t('users.roleHeader')}</label>
-          <p className="rounded-lg bg-gray-50 px-3 py-2.5 text-base text-gray-600">{t(`users.role.${role}`)}</p>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-gray-600" htmlFor="profile-first-name">
-            {t('users.firstNameLabel')}
-          </label>
-          <input
+        <Field label={t('users.firstNameLabel')} htmlFor="profile-first-name">
+          <TextInput
             id="profile-first-name"
             type="text"
             required
+            autoComplete="given-name"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
-            className={inputClass}
           />
-        </div>
+        </Field>
 
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-gray-600" htmlFor="profile-last-name">
-            {t('users.lastNameLabel')}
-          </label>
-          <input
+        <Field label={t('users.lastNameLabel')} htmlFor="profile-last-name">
+          <TextInput
             id="profile-last-name"
             type="text"
             required
+            autoComplete="family-name"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
-            className={inputClass}
           />
-        </div>
+        </Field>
 
-        {error && <p className="text-sm font-medium text-red-700">{error}</p>}
+        {error && <p className="text-sm font-medium text-expense">{error}</p>}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-400 disabled:opacity-50 sm:w-auto"
-        >
+        <Button type="submit" fullWidth disabled={submitting}>
           {submitting ? t('users.submitting') : t('users.saveProfile')}
-        </button>
-      </div>
-    </form>
+        </Button>
+      </form>
+    </Card>
   )
 }
