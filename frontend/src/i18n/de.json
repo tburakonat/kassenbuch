@@ -99,9 +99,7 @@
     "lastNameLabel": "Nachname",
     "emailLabel": "E-Mail",
     "roleLabel": "Rolle",
-    "submit": "Anlegen",
     "submitting": "Wird gespeichert…",
-    "created": "Benutzer angelegt.",
     "deactivated": "Benutzer deaktiviert.",
     "roleHeader": "Rolle",
     "statusActive": "Aktiv",
@@ -122,7 +120,6 @@
     "newPasswordLabel": "Neues Passwort",
     "changePasswordSubmit": "Passwort ändern",
     "passwordChanged": "Passwort geändert. Bitte melden Sie sich mit dem neuen Passwort neu an.",
-    "resetPasswordAction": "Passwort zurücksetzen",
     "profileTitle": "Profil",
     "profileSectionTitle": "Persönliche Daten",
     "emailReadonlyLabel": "E-Mail",
@@ -130,15 +127,12 @@
     "profileSaved": "Profil gespeichert.",
     "submitInvite": "Einladen",
     "pendingInvite": "Einladung ausstehend",
-    "resendInviteAction": "Einladung erneut senden",
-    "resetPasswordConfirmTitle": "Passwort zurücksetzen",
-    "resetPasswordConfirmBody": "Möchten Sie „{{name}}“ eine E-Mail mit einem Link zum Festlegen eines neuen Passworts senden? Das bisherige Passwort bleibt gültig, bis ein neues gesetzt wird.",
-    "resendInviteConfirmTitle": "Einladung erneut senden",
-    "resendInviteConfirmBody": "Möchten Sie „{{name}}“ die Einladung erneut schicken? Bereits verschickte Links werden dadurch ungültig.",
-    "resetPasswordConfirmYes": "Ja, E-Mail senden",
-    "resetMailSent": "Die E-Mail zum Zurücksetzen wurde verschickt.",
-    "inviteMailSent": "Die Einladung wurde verschickt.",
-    "invited": "Einladung verschickt."
+    "invited": "Einladung verschickt.",
+    "editEmailAction": "E-Mail ändern",
+    "editEmailTitle": "E-Mail-Adresse ändern",
+    "editEmailHint": "Korrigiert nur die Adresse — es wird dabei keine E-Mail verschickt. Wer noch kein Passwort gesetzt hat, nutzt danach selbst „Passwort vergessen“ mit der neuen Adresse.",
+    "editEmailSubmit": "Adresse speichern",
+    "emailChanged": "E-Mail-Adresse geändert."
   },
   "settings": {
     "title": "Einstellungen",
@@ -175,7 +169,6 @@
     "RESET_TOKEN_INVALID": "Dieser Link ist ungültig. Bitte fordern Sie einen neuen an.",
     "RESET_TOKEN_EXPIRED": "Dieser Link ist abgelaufen. Bitte fordern Sie einen neuen an.",
     "RESET_TOKEN_USED": "Dieser Link wurde bereits verwendet. Bitte fordern Sie einen neuen an.",
-    "USER_INACTIVE": "Dieses Konto ist deaktiviert. Reaktivieren Sie es zuerst.",
     "MAIL_SEND_FAILED": "Die E-Mail konnte nicht verschickt werden. Bitte versuchen Sie es später erneut.",
     "RATE_LIMITED": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut."
   }

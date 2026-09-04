@@ -25,7 +25,9 @@ einer Moschee, inklusive Benutzerverwaltung mit Rollen und CSV-Export.
   einmal verwendbar. Die Antwort ist immer neutral, verrät also nicht, ob es
   zu einer Adresse ein Konto gibt.
 - **Rollen** `ADMIN` / `EDITOR` / `VIEWER`:
-  - `ADMIN` verwaltet User (einladen, bearbeiten, deaktivieren, Reset-Mail schicken).
+  - `ADMIN` verwaltet User (einladen, bearbeiten, E-Mail-Adresse korrigieren,
+    deaktivieren). Ein Passwort kann er niemandem zurücksetzen — das macht
+    jede selbst.
   - `EDITOR` darf zusätzlich Einnahmen/Ausgaben anlegen und löschen.
   - `VIEWER` darf nur lesen und CSV-Berichte exportieren.
 - **Einnahmen/Ausgaben-Dashboard** mit Filtern (Monat/Art), Summen und CSV-Export.
@@ -34,9 +36,16 @@ einer Moschee, inklusive Benutzerverwaltung mit Rollen und CSV-Export.
   nur Name, E-Mail und Rolle an. Die eingeladene Person setzt ihr Passwort
   selbst über einen Link aus der Einladungsmail. Bis dahin zeigt die
   Benutzerliste „Einladung ausstehend“.
-- **Admin-Reset**: verschickt eine E-Mail mit Reset-Link. Der Admin sieht nie
-  ein Passwort. Das bisherige Passwort bleibt gültig, bis ein neues gesetzt
-  wird — wer Zugriff **entziehen** will, nutzt „Deaktivieren“.
+- **Kein Admin-Reset**: der Passwort-Reset ist ausschließlich Self-Service.
+  Der Admin kann ihn nicht auslösen und sieht nie ein Passwort. Wer Zugriff
+  **entziehen** will, nutzt „Deaktivieren“.
+- **E-Mail-Adresse korrigierbar**: der einzige Fall, den die Nutzerin nicht
+  selbst lösen kann — bei einer vertippten Adresse geht die Mail ins Leere, und
+  weil die Antwort neutral ist, erfährt sie nicht einmal davon. Der Admin
+  korrigiert die Adresse in der Benutzerliste; dabei geht **keine** Mail raus
+  und alle bereits verschickten Links werden ungültig (der alte könnte im
+  Postfach einer fremden Person liegen). Danach nutzt die Nutzerin selbst
+  „Passwort vergessen“.
 - **Passwortwechsel beendet alle Sessions**: jeder Reset und jede Änderung im
   Profil entwertet vorher ausgestellte JWTs. Bei einem kompromittierten Konto
   endet die fremde Session damit sofort statt erst nach `JWT_EXPIRES_IN`.
@@ -76,9 +85,17 @@ ist: der Reset-Link steht dann im Backend-Log.
 Der Versand ist **at-most-once**: scheitert er, ist die Mail weg und muss neu
 angefordert werden. Der Token wird in diesem Fall wieder gelöscht, damit die
 60-Sekunden-Sperre die Nutzerin nicht für einen Fehler aussperrt, den sie nicht
-verursacht hat. Beim Admin-Reset schlägt der Request mit `MAIL_SEND_FAILED`
-fehl, beim Self-Service bleibt die Antwort neutral (ein Fehler nur für
-existierende Konten wäre sonst ein Hinweis darauf, welche Adressen es gibt).
+verursacht hat. Beim **Anlegen** einer Nutzerin schlägt der Request sichtbar mit
+`MAIL_SEND_FAILED` fehl — dort weiß der Admin ohnehin, dass das Konto existiert.
+Beim Self-Service bleibt die Antwort neutral, auch wenn der Versand scheitert:
+ein Fehler nur für existierende Konten wäre sonst ein Hinweis darauf, welche
+Adressen es gibt.
+
+Das Limit von einer Mail pro Minute und drei pro Stunde gilt seit dem Entfernen
+des Admin-Resets für **jeden** Weg — mehrfaches Anfordern liefert
+stillschweigend keine zweite Mail. Das ist kein Fehler. Eine Ausnahme gibt es:
+korrigiert ein Admin die E-Mail-Adresse, werden die Tokens der Nutzerin
+gelöscht, damit sie sich sofort eine Mail an die neue Adresse holen kann.
 
 ### Resend einrichten
 
@@ -248,8 +265,9 @@ openssl rand -base64 12       # für ein Passwort, das man mündlich weitergibt
    - lokal: `npx prisma db seed` im `backend/`-Ordner
    - Docker: Backend-Container neu starten (führt den Seed automatisch
      aus) oder `docker compose exec backend npx prisma db seed`
-3. Mit dem neuen Passwort als Admin einloggen und über die
-   Benutzerverwaltung allen anderen Usern eine Reset-Mail schicken.
+3. Alle anderen benutzen „Passwort vergessen“ auf der Login-Seite und setzen
+   ihr Passwort selbst neu — der Admin kann das für sie nicht auslösen. Er kann
+   nur helfen, indem er eine falsch hinterlegte E-Mail-Adresse korrigiert.
 
 Der Seed-Weg ist bewusst der Notausgang, wenn der Mailversand selbst kaputt
 ist: er hängt an keiner E-Mail. Kommt bei einzelnen Usern keine Mail an:
@@ -263,8 +281,11 @@ ist: er hängt an keiner E-Mail. Kommt bei einzelnen Usern keine Mail an:
 ## Nicht Teil des aktuellen Stands
 
 - Automatischer Ablauf von Benutzerrechten (Rollenwechsel erfolgt manuell durch einen Admin)
-- Sprachwahl pro Nutzerin: Mails gehen in der Sprache raus, die die
-  auslösende Person im Browser eingestellt hat, beim Admin-Reset also in der
-  des Admins. Fallback ist Deutsch.
+- Sprachwahl pro Nutzerin: Mails gehen in der Sprache raus, die die auslösende
+  Person im Browser eingestellt hat. Beim Reset ist das die Nutzerin selbst, bei
+  der Einladung der Admin. Fallback ist Deutsch.
+- Verlorener Postfach-Zugriff: hat eine Nutzerin keinen Zugang mehr zu ihrer
+  hinterlegten Adresse, hilft nur, sie auf eine erreichbare zu ändern
+  (Benutzerliste → „E-Mail ändern“).
 - Wiederholversuche beim Mailversand (kein Outbox/Queue, siehe
   [Mailversand](#mailversand))

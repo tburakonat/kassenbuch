@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { SelectInput } from '../../components/ui/Field'
 import { formatFullName } from '../../utils/formatName'
+import { EditEmailForm } from './EditEmailForm'
 import type { ManagedUser } from './types'
 
 const ROLES: Role[] = ['ADMIN', 'EDITOR', 'VIEWER']
@@ -16,7 +17,7 @@ interface UserListProps {
   onRoleChange: (id: string, role: Role) => Promise<void>
   onDeactivate: (id: string) => Promise<void>
   onReactivate: (id: string) => Promise<void>
-  onResetPassword: (id: string) => Promise<void>
+  onEmailSaved: () => Promise<void>
 }
 
 export function UserList({
@@ -25,13 +26,11 @@ export function UserList({
   onRoleChange,
   onDeactivate,
   onReactivate,
-  onResetPassword,
+  onEmailSaved,
 }: UserListProps) {
   const { t } = useTranslation()
   const [deactivateTarget, setDeactivateTarget] = useState<ManagedUser | null>(null)
-  // Die Nutzerin, nicht mehr ein Passwort-String: der Bestaetigungstext
-  // nennt ihren Namen.
-  const [resetTarget, setResetTarget] = useState<ManagedUser | null>(null)
+  const [emailTarget, setEmailTarget] = useState<ManagedUser | null>(null)
 
   return (
     <>
@@ -70,8 +69,8 @@ export function UserList({
               </SelectInput>
 
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" onClick={() => setResetTarget(u)}>
-                  {u.hasPassword ? t('users.resetPasswordAction') : t('users.resendInviteAction')}
+                <Button variant="secondary" size="sm" onClick={() => setEmailTarget(u)}>
+                  {t('users.editEmailAction')}
                 </Button>
                 {u.isActive ? (
                   <Button variant="secondary" size="sm" disabled={isSelf} onClick={() => setDeactivateTarget(u)}>
@@ -98,20 +97,11 @@ export function UserList({
         />
       )}
 
-      {/* Die Aktion verschickt eine Mail in ein fremdes Postfach und
-          entwertet aeltere Links — ohne Bestaetigung waere sie ein Tap ohne
-          sichtbare Folge, direkt neben "Deaktivieren". */}
-      {resetTarget && (
-        <ConfirmDialog
-          title={resetTarget.hasPassword ? t('users.resetPasswordConfirmTitle') : t('users.resendInviteConfirmTitle')}
-          body={
-            resetTarget.hasPassword
-              ? t('users.resetPasswordConfirmBody', { name: formatFullName(resetTarget) })
-              : t('users.resendInviteConfirmBody', { name: formatFullName(resetTarget) })
-          }
-          confirmLabel={t('users.resetPasswordConfirmYes')}
-          onConfirm={() => void onResetPassword(resetTarget.id)}
-          onClose={() => setResetTarget(null)}
+      {emailTarget && (
+        <EditEmailForm
+          user={emailTarget}
+          onSaved={() => void onEmailSaved()}
+          onClose={() => setEmailTarget(null)}
         />
       )}
     </>

@@ -214,7 +214,16 @@ Kommt es nie, ist es zu hoch.
 Als Admin unter *Benutzer* eine neue Person anlegen — **es gibt kein
 Passwortfeld mehr**. Sie erscheint mit dem Badge „Einladung ausstehend",
 bekommt eine Einladungsmail und setzt ihr Passwort selbst; danach verschwindet
-das Badge.
+das Badge. In derselben Zeile darf **kein** Knopf zum Zurücksetzen eines
+Passworts auftauchen.
+
+### 6.6 E-Mail-Korrektur (der einzige Admin-Eingriff)
+
+Eine Person mit absichtlich vertippter Adresse anlegen, dann „E-Mail ändern" →
+korrigieren. Erwartet: Bestätigung, die Zeile zeigt die neue Adresse, und im
+Resend-Dashboard erscheint dabei **keine** Mail. Danach fordert die Person mit
+der korrigierten Adresse selbst „Passwort vergessen" an — das muss sofort
+funktionieren, ohne dass der Cooldown sie eine Minute blockiert.
 
 ---
 
@@ -242,9 +251,9 @@ docker compose logs backend | grep Mail-Transport
 
 **Wichtig:** Ein fehlgeschlagener Versand wird der Nutzerin nie angezeigt — sie
 sieht immer die neutrale Bestätigung. Ein Fehler nur für existierende Konten
-wäre sonst ein Hinweis darauf, welche Adressen es gibt. Beim **Admin**-Reset
-schlägt der Request dagegen sichtbar mit einer Fehlermeldung fehl, dort gibt es
-nichts zu verbergen.
+wäre sonst ein Hinweis darauf, welche Adressen es gibt. Beim **Anlegen** einer
+Nutzerin schlägt der Request dagegen sichtbar mit einer Fehlermeldung fehl —
+dort weiß der Admin ohnehin, dass das Konto existiert.
 
 ### Notausgang: niemand kommt mehr rein
 
@@ -255,19 +264,26 @@ komplett kaputtem Mailversand:
 2. `docker compose restart backend` — der Entrypoint führt den Seed aus,
    überschreibt das Passwort des Admin-Accounts und beendet dabei alle noch
    offenen Sessions dieses Accounts.
-3. Als Admin anmelden und den übrigen Nutzerinnen eine Reset-Mail schicken.
+3. Alle übrigen benutzen „Passwort vergessen" auf der Login-Seite. Der Admin
+   kann das nicht für sie auslösen — er kann nur eine falsch hinterlegte
+   E-Mail-Adresse korrigieren (Benutzerliste → „E-Mail ändern").
 
 ---
 
 ## Verhaltensänderungen, die du kennen solltest
 
-Zwei Dinge funktionieren nach diesem Deployment anders als vorher:
+Drei Dinge funktionieren nach diesem Deployment anders als vorher:
 
-- **Der Admin-Reset sperrt nicht mehr sofort aus.** Früher wurde das Passwort
-  direkt durch ein temporäres ersetzt. Jetzt geht nur eine Mail raus, das alte
-  Passwort bleibt gültig, bis ein neues gesetzt wird. Das ist bewusst so: wer
-  die Mail übersieht, wäre sonst dauerhaft ausgesperrt. **Wer Zugriff
-  entziehen will, nutzt „Deaktivieren".**
+- **Es gibt keinen Admin-Reset mehr.** Der Passwort-Reset ist ausschließlich
+  Self-Service; der Admin kann ihn für niemanden auslösen. **Wer Zugriff
+  entziehen will, nutzt „Deaktivieren".** Der einzige Fall, in dem der Admin
+  eingreifen muss, ist eine vertippte E-Mail-Adresse — dafür gibt es in der
+  Benutzerliste „E-Mail ändern". Dabei geht keine Mail raus, und alle schon
+  verschickten Links werden ungültig, weil der alte im Postfach einer fremden
+  Person liegen könnte.
+- **Das Rate-Limit gilt für alle.** Der Admin-Weg umging den Cooldown, jetzt
+  gibt es ihn nicht mehr: eine Mail pro Minute, drei pro Stunde und Konto.
+  Mehrfaches Anfordern liefert stillschweigend keine zweite Mail.
 - **Ein Passwortwechsel beendet alle Sessions.** Jeder Reset und jede Änderung
   im Profil entwertet vorher ausgestellte Tokens. Wer im Profil sein Passwort
   ändert, wird deshalb abgemeldet und muss sich neu anmelden — die Seite sagt
@@ -284,9 +300,11 @@ Bewusst nicht gelöst, keine offenen Aufgaben für dieses Deployment:
   der Ausbauweg eine `EmailOutbox`-Tabelle plus Poller im Backend — ohne
   zusätzlichen Container.
 - **Keine Sprachwahl pro Nutzerin.** Die Mail geht in der Sprache raus, die die
-  auslösende Person im Browser eingestellt hat. Beim Admin-Reset ist das also
-  die Sprache des Admins, nicht der Empfängerin. Fallback ist Deutsch.
+  auslösende Person im Browser eingestellt hat. Beim Reset ist das die Nutzerin
+  selbst, bei der Einladung der Admin. Fallback ist Deutsch.
+- **Verlorener Postfach-Zugriff.** Kommt eine Nutzerin nicht mehr an ihre
+  hinterlegte Adresse, hilft nur, sie auf eine erreichbare zu ändern.
 
-Beides ist bewusst so; es gibt hier keine offene Aufgabe. Das
-Session-Verhalten ist dagegen durchgängig: jeder Passwortwechsel beendet die
-Sessions des Kontos — über die App, über den Admin-Reset und über den Seed.
+Alles bewusst so; es gibt hier keine offene Aufgabe. Das Session-Verhalten ist
+dagegen durchgängig: jeder Passwortwechsel beendet die Sessions des Kontos —
+über die App und über den Seed.

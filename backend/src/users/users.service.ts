@@ -69,8 +69,9 @@ export class UsersService {
     });
 
     // Scheitert der Versand, bleibt die Nutzerin bestehen — sie existiert nur
-    // noch ohne Einladung. Der Admin bekommt einen Fehler und kann die
-    // Einladung ueber "Passwort zuruecksetzen" erneut anstossen.
+    // noch ohne Einladung. Der Admin bekommt einen Fehler; die Nutzerin holt
+    // sich die Einladung dann selbst ueber "Passwort vergessen" (ohne
+    // Passwort fuehrt das dort auf eine INVITATION-Mail).
     const sent = await this.accountTokens.issueForUser(user, 'INVITATION', locale);
     if (!sent) {
       throw new BadGatewayException({ statusCode: 502, error: 'MAIL_SEND_FAILED', codes: ['MAIL_SEND_FAILED'] });
@@ -101,18 +102,41 @@ export class UsersService {
       }
     }
 
-    if (dto.email && dto.email !== target.email) {
-      const existing = await this.findByEmail(dto.email);
+    // Traegt die neue Adresse nur, wenn sie sich wirklich aendert — dient
+    // gleichzeitig als Flag und verengt den Typ auf string.
+    const nextEmail = dto.email && dto.email !== target.email ? dto.email : undefined;
+    if (nextEmail) {
+      const existing = await this.findByEmail(nextEmail);
       if (existing) {
         throw new ConflictException({ statusCode: 409, error: 'EMAIL_TAKEN', codes: ['EMAIL_TAKEN'] });
       }
     }
 
-    return this.prisma.user.update({
-      where: { id },
-      data: { email: dto.email, firstName: dto.firstName, lastName: dto.lastName, role: dto.role, isActive: dto.isActive },
-      select: PUBLIC_USER_SELECT,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id },
+        data: { email: dto.email, firstName: dto.firstName, lastName: dto.lastName, role: dto.role, isActive: dto.isActive },
+        select: { ...PUBLIC_USER_SELECT, passwordHash: true },
+      });
+
+      if (nextEmail) {
+        // Offene Links wurden an die ALTE Adresse geschickt. War sie vertippt,
+        // liegt der Einladungslink im Postfach einer fremden Person, die damit
+        // das Konto uebernehmen koennte — er muss also sofort ungueltig werden.
+        //
+        // Bewusst deleteMany und nicht usedAt setzen: der Cooldown in
+        // AccountTokensService zaehlt Zeilen, nicht offene Tokens. Bliebe die
+        // Zeile stehen, koennte die Nutzerin sich eine Minute lang keine neue
+        // Mail an die korrigierte Adresse holen — und wuerde das wegen der
+        // neutralen Antwort nicht einmal merken.
+        await tx.userToken.deleteMany({ where: { userId: id } });
+      }
+
+      return user;
     });
+
+    const { passwordHash, ...publicUser } = updated;
+    return { ...publicUser, hasPassword: passwordHash !== null };
   }
 
   async updateOwnProfile(userId: string, dto: UpdateProfileDto) {
@@ -147,34 +171,6 @@ export class UsersService {
       where: { id: userId },
       data: { passwordHash, passwordChangedAt: new Date() },
     });
-    return { success: true };
-  }
-
-  /**
-   * Admin-Aktion: verschickt der Nutzerin einen Link, mit dem sie selbst ein
-   * neues Passwort setzt.
-   *
-   * Das aktuelle Passwort bleibt dabei gueltig. Frueher wurde es sofort durch
-   * ein temporaeres ersetzt — wer die Mail uebersieht, waere damit dauerhaft
-   * ausgesperrt. Zugriff entzieht man ueber "Deaktivieren".
-   */
-  async resetPassword(id: string, locale = 'de') {
-    const user = await this.findById(id);
-    if (!user) {
-      throw new NotFoundException({ statusCode: 404, error: 'USER_NOT_FOUND', codes: ['USER_NOT_FOUND'] });
-    }
-    if (!user.isActive) {
-      throw new ConflictException({ statusCode: 409, error: 'USER_INACTIVE', codes: ['USER_INACTIVE'] });
-    }
-
-    // Eine noch nicht aktivierte Nutzerin bekommt erneut eine Einladung, keine
-    // Reset-Mail — der Text waere sonst irritierend.
-    const purpose = user.passwordHash ? 'PASSWORD_RESET' : 'INVITATION';
-    const sent = await this.accountTokens.issueForUser(user, purpose, locale);
-    if (!sent) {
-      throw new BadGatewayException({ statusCode: 502, error: 'MAIL_SEND_FAILED', codes: ['MAIL_SEND_FAILED'] });
-    }
-
     return { success: true };
   }
 }

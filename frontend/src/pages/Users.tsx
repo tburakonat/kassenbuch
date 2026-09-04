@@ -46,17 +46,12 @@ export function Users() {
     }
   }
 
-  const handleResetPassword = async (id: string) => {
-    // Bekommt nun ein try/catch wie seine Geschwister — vorher lief ein
-    // Fehlschlag als unhandled rejection ins Leere.
-    const target = users.find((u) => u.id === id)
-    try {
-      await usersApi.sendPasswordResetMail(id)
-      showToast(target?.hasPassword === false ? t('users.inviteMailSent') : t('users.resetMailSent'))
-    } catch (err) {
-      showToast(translateApiError(t, err))
-    }
-    // Kein refresh(): an der Zeile aendert sich nichts.
+  const handleEmailSaved = async () => {
+    // Anders als beim Rollenwechsel aendert sich die angezeigte Adresse —
+    // die Liste muss also neu geladen werden. Fehler behandelt das Formular
+    // selbst inline, damit das Sheet offen bleiben kann.
+    showToast(t('users.emailChanged'))
+    await refresh()
   }
 
   const handleCreated = async () => {
@@ -74,8 +69,8 @@ export function Users() {
               currentUserId={user.id}
               onRoleChange={handleRoleChange}
               onDeactivate={handleDeactivate}
+              onEmailSaved={handleEmailSaved}
               onReactivate={handleReactivate}
-              onResetPassword={handleResetPassword}
             />
           )}
         </Card>

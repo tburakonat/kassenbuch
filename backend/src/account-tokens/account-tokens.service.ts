@@ -102,15 +102,6 @@ export class AccountTokensService {
     return true;
   }
 
-  /** Wie issueForUser, nur mit eigenem Lookup. Unbekannte id ist ein stiller No-op. */
-  async issue(userId: string, purpose: UserTokenPurpose, locale: string): Promise<boolean> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
-      return false;
-    }
-    return this.issueForUser(user, purpose, locale);
-  }
-
   /**
    * Prueft einen Rohtoken, ohne ihn einzuloesen — das Frontend kann damit
    * "Link abgelaufen" zeigen, bevor die Nutzerin ein Passwort eintippt.
