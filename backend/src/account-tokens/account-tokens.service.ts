@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'node:crypto';
 import type { User } from '../generated/prisma/client.js';
-import type { UserTokenPurpose } from '../generated/prisma/enums.js';
 import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -22,7 +21,6 @@ export class AccountTokensService {
   private readonly logger = new Logger(AccountTokensService.name);
 
   private readonly resetTtlHours: number;
-  private readonly invitationTtlHours: number;
   private readonly minIntervalSeconds: number;
   private readonly maxPerHour: number;
 
@@ -32,7 +30,6 @@ export class AccountTokensService {
     configService: ConfigService,
   ) {
     this.resetTtlHours = Number(configService.get<string>('PASSWORD_RESET_TOKEN_TTL_HOURS') ?? 2);
-    this.invitationTtlHours = Number(configService.get<string>('INVITATION_TOKEN_TTL_HOURS') ?? 168);
     this.minIntervalSeconds = Number(configService.get<string>('PASSWORD_RESET_MIN_INTERVAL_SECONDS') ?? 60);
     this.maxPerHour = Number(configService.get<string>('PASSWORD_RESET_MAX_PER_HOUR') ?? 3);
   }
@@ -57,25 +54,24 @@ export class AccountTokensService {
   }
 
   /**
-   * Erzeugt einen Token fuer eine bereits geladene Nutzerin und verschickt die
-   * zugehoerige Mail.
+   * Erzeugt einen Reset-Token fuer eine bereits geladene Nutzerin und
+   * verschickt die zugehoerige Mail.
    *
-   * @returns true, wenn die Mail rausging. Der Self-Service-Pfad ignoriert das
-   *   Ergebnis (neutrale Antwort), der Admin-Pfad meldet einen Fehlschlag.
+   * @returns true, wenn die Mail rausging. Der Aufrufer entscheidet, ob ein
+   *   Fehlschlag sichtbar wird — beim Self-Service bleibt die Antwort neutral.
    */
-  async issueForUser(user: User, purpose: UserTokenPurpose, locale: string): Promise<boolean> {
+  async issueForUser(user: User, locale: string): Promise<boolean> {
     const raw = randomBytes(TOKEN_BYTES).toString('base64url');
-    const ttlHours = purpose === 'INVITATION' ? this.invitationTtlHours : this.resetTtlHours;
-    const expiresAt = new Date(Date.now() + ttlHours * 3_600_000);
+    const expiresAt = new Date(Date.now() + this.resetTtlHours * 3_600_000);
 
     const token = await this.prisma.$transaction(async (tx) => {
       // Nur der neueste Link bleibt gueltig.
       await tx.userToken.updateMany({
-        where: { userId: user.id, purpose, usedAt: null },
+        where: { userId: user.id, usedAt: null },
         data: { usedAt: new Date() },
       });
       return tx.userToken.create({
-        data: { userId: user.id, purpose, tokenHash: hashToken(raw), expiresAt },
+        data: { userId: user.id, purpose: 'PASSWORD_RESET', tokenHash: hashToken(raw), expiresAt },
       });
     });
 
@@ -84,7 +80,7 @@ export class AccountTokensService {
       // Postgres-Transaktion offen halten.
       await this.mail.send({
         to: user.email,
-        template: purpose === 'INVITATION' ? 'invitation' : 'password-reset',
+        template: 'password-reset',
         locale,
         params: { firstName: user.firstName, token: raw, expiresAt },
         idempotencyKey: token.id,
@@ -94,7 +90,7 @@ export class AccountTokensService {
       // erzeugten Token wieder entfernen, sonst sperrt der Cooldown die
       // Nutzerin fuer einen Fehler aus, den sie nicht verursacht hat.
       await this.prisma.userToken.delete({ where: { id: token.id } }).catch(() => undefined);
-      this.logger.error(`Mailversand fehlgeschlagen (user=${user.id}, purpose=${purpose})`, err as Error);
+      this.logger.error(`Mailversand fehlgeschlagen (user=${user.id})`, err as Error);
       return false;
     }
 
@@ -107,9 +103,9 @@ export class AccountTokensService {
    * "Link abgelaufen" zeigen, bevor die Nutzerin ein Passwort eintippt.
    * Muss idempotent bleiben: React StrictMode ruft das im Dev doppelt auf.
    */
-  async verify(raw: string): Promise<{ purpose: UserTokenPurpose; firstName: string }> {
+  async verify(raw: string): Promise<{ firstName: string }> {
     const token = await this.load(raw);
-    return { purpose: token.purpose, firstName: token.user.firstName };
+    return { firstName: token.user.firstName };
   }
 
   /** Loest den Token ein und setzt das Passwort. Einmalig. */

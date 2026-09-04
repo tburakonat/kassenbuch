@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { translateApiError } from '../api/errors'
-import { authApi, type TokenPurpose } from '../auth/api'
+import { authApi } from '../auth/api'
 import { Button } from '../components/ui/Button'
 import { Field, TextInput } from '../components/ui/Field'
 import { AUTH_CARD, AUTH_LINK, AuthShell } from '../layout/AuthShell'
@@ -24,8 +24,6 @@ export function SetPassword() {
   // Fehlt der Token ganz, steht das Ergebnis schon beim ersten Render fest —
   // dafuer braucht es keinen Effekt und keinen Netz-Request.
   const [status, setStatus] = useState<Status>(token ? 'checking' : 'invalid')
-  const [purpose, setPurpose] = useState<TokenPurpose>('PASSWORD_RESET')
-  const [firstName, setFirstName] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -38,11 +36,7 @@ export function SetPassword() {
 
     authApi
       .verifyToken(token)
-      .then((result) => {
-        setPurpose(result.purpose)
-        setFirstName(result.firstName)
-        setStatus('ready')
-      })
+      .then(() => setStatus('ready'))
       .catch((err: unknown) => {
         // Bewusst fail-open: nur die Token-Codes sperren das Formular. Ein
         // Netz- oder Serverfehler darf einen gueltigen Link nicht entwerten —
@@ -127,14 +121,10 @@ export function SetPassword() {
     )
   }
 
-  const isInvitation = purpose === 'INVITATION'
-
   return (
-    <AuthShell subtitle={isInvitation ? t('auth.invitationSubtitle', { firstName }) : t('auth.setPasswordSubtitle')}>
+    <AuthShell subtitle={t('auth.setPasswordSubtitle')}>
       <form onSubmit={handleSubmit} className={AUTH_CARD}>
-        <p className="text-sm leading-relaxed text-fg-muted">
-          {isInvitation ? t('auth.invitationIntro') : t('auth.setPasswordIntro')}
-        </p>
+        <p className="text-sm leading-relaxed text-fg-muted">{t('auth.setPasswordIntro')}</p>
 
         <Field label={t('auth.newPasswordLabel')} htmlFor="new-password">
           <TextInput

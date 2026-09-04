@@ -4,95 +4,113 @@ import { renderHtml, renderText } from './layout.js';
 export const MAIL_LOCALES = ['de', 'tr'] as const;
 export type MailLocale = (typeof MAIL_LOCALES)[number];
 
-export const MAIL_TEMPLATES = ['password-reset', 'invitation'] as const;
-export type MailTemplate = (typeof MAIL_TEMPLATES)[number];
-
-export interface MailTemplateParams {
-  firstName: string;
-  /** Rohtoken — landet ausschliesslich in der Link-URL, nie in einem Log. */
-  token: string;
-  expiresAt: Date;
-}
-
 export interface RenderedMail {
   subject: string;
   html: string;
   text: string;
 }
 
+/**
+ * Die Mails unterscheiden sich in ihren Parametern, nicht nur im Text: der
+ * Reset-Link traegt einen Token und laeuft ab, die Freischaltungs-Mail zeigt
+ * einfach auf die Anmeldung. Deshalb eine diskriminierte Union statt eines
+ * gemeinsamen Parameter-Objekts — so kann kein Aufrufer eine Reset-Mail ohne
+ * Token oder eine Freischaltungs-Mail mit Token bauen.
+ */
+export type MailJob =
+  | { template: 'password-reset'; params: { firstName: string; token: string; expiresAt: Date } }
+  | { template: 'account-approved'; params: { firstName: string } };
+
+export type MailTemplate = MailJob['template'];
+
 interface Copy {
   subject: string;
   heading: (firstName: string) => string;
   intro: string;
   button: string;
-  validity: (hours: number) => string;
-  ignore: string;
+  /** Kleingedrucktes unter dem Knopf. */
+  footnotes: string[];
 }
 
-const COPY: Record<MailTemplate, Record<MailLocale, Copy>> = {
-  'password-reset': {
-    de: {
-      subject: 'Passwort zurücksetzen',
-      heading: (firstName) => `Hallo ${firstName},`,
-      intro: 'für Ihr Konto wurde ein neues Passwort angefordert. Über den folgenden Link können Sie eines festlegen.',
-      button: 'Neues Passwort festlegen',
-      validity: (hours) => `Der Link ist ${hours} Stunden gültig und kann nur einmal verwendet werden.`,
-      ignore: 'Haben Sie das nicht angefordert, können Sie diese E-Mail ignorieren. Ihr bisheriges Passwort bleibt dann unverändert.',
-    },
-    tr: {
-      subject: 'Şifre sıfırlama',
-      heading: (firstName) => `Merhaba ${firstName},`,
-      intro: 'hesabınız için yeni bir şifre talep edildi. Aşağıdaki bağlantıyla yeni bir şifre belirleyebilirsiniz.',
-      button: 'Yeni şifre belirle',
-      validity: (hours) => `Bağlantı ${hours} saat geçerlidir ve yalnızca bir kez kullanılabilir.`,
-      ignore: 'Bu talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz. Mevcut şifreniz değişmeden kalır.',
-    },
+const RESET_COPY: Record<MailLocale, Copy & { validity: (hours: number) => string }> = {
+  de: {
+    subject: 'Passwort zurücksetzen',
+    heading: (firstName) => `Hallo ${firstName},`,
+    intro: 'für Ihr Konto wurde ein neues Passwort angefordert. Über den folgenden Link können Sie eines festlegen.',
+    button: 'Neues Passwort festlegen',
+    validity: (hours) => `Der Link ist ${hours} Stunden gültig und kann nur einmal verwendet werden.`,
+    footnotes: [
+      'Haben Sie das nicht angefordert, können Sie diese E-Mail ignorieren. Ihr bisheriges Passwort bleibt dann unverändert.',
+    ],
   },
-  invitation: {
-    de: {
-      subject: 'Ihr Zugang zur Finanzverwaltung',
-      heading: (firstName) => `Willkommen, ${firstName}!`,
-      intro: 'für Sie wurde ein Zugang zur Finanzverwaltung der Frauenabteilung angelegt. Legen Sie über den folgenden Link ein Passwort fest, um Ihr Konto zu aktivieren.',
-      button: 'Passwort festlegen',
-      validity: (hours) => `Der Link ist ${hours} Stunden gültig und kann nur einmal verwendet werden.`,
-      ignore: 'Ist der Link abgelaufen, wenden Sie sich bitte an die Person, die Ihnen den Zugang eingerichtet hat.',
-    },
-    tr: {
-      subject: 'Mali yönetim erişiminiz',
-      heading: (firstName) => `Hoş geldiniz, ${firstName}!`,
-      intro: 'Kadınlar Kolu mali yönetimi için size bir hesap oluşturuldu. Hesabınızı etkinleştirmek için aşağıdaki bağlantıyla bir şifre belirleyin.',
-      button: 'Şifre belirle',
-      validity: (hours) => `Bağlantı ${hours} saat geçerlidir ve yalnızca bir kez kullanılabilir.`,
-      ignore: 'Bağlantının süresi dolduysa lütfen hesabınızı oluşturan kişiye başvurun.',
-    },
+  tr: {
+    subject: 'Şifre sıfırlama',
+    heading: (firstName) => `Merhaba ${firstName},`,
+    intro: 'hesabınız için yeni bir şifre talep edildi. Aşağıdaki bağlantıyla yeni bir şifre belirleyebilirsiniz.',
+    button: 'Yeni şifre belirle',
+    validity: (hours) => `Bağlantı ${hours} saat geçerlidir ve yalnızca bir kez kullanılabilir.`,
+    footnotes: ['Bu talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz. Mevcut şifreniz değişmeden kalır.'],
   },
 };
 
-function buildUrl(baseUrl: string, token: string): string {
-  // Der Token steht im Query-String, nicht im Pfad: so landet er nicht in den
-  // Access-Logs von nginx und Caddy, die nur den Pfad protokollieren.
-  return `${baseUrl.replace(/\/+$/, '')}/set-password?token=${encodeURIComponent(token)}`;
+const APPROVED_COPY: Record<MailLocale, Copy> = {
+  de: {
+    subject: 'Ihr Zugang ist freigeschaltet',
+    heading: (firstName) => `Hallo ${firstName},`,
+    intro:
+      'Ihr Zugang zur Finanzverwaltung der Frauenabteilung wurde freigeschaltet. Sie können sich jetzt mit der E-Mail-Adresse und dem Passwort anmelden, die Sie bei der Registrierung angegeben haben.',
+    button: 'Jetzt anmelden',
+    footnotes: [
+      'Zu Beginn haben Sie Leserechte: Sie sehen alle Einträge und können Berichte herunterladen. Weitere Rechte kann eine Administratorin vergeben.',
+    ],
+  },
+  tr: {
+    subject: 'Erişiminiz onaylandı',
+    heading: (firstName) => `Merhaba ${firstName},`,
+    intro:
+      'Kadınlar Kolu mali yönetimine erişiminiz onaylandı. Artık kayıt olurken belirttiğiniz e-posta adresi ve şifreyle giriş yapabilirsiniz.',
+    button: 'Şimdi giriş yap',
+    footnotes: [
+      'Başlangıçta görüntüleme yetkiniz var: tüm kayıtları görür ve raporları indirebilirsiniz. Ek yetkileri bir yönetici verebilir.',
+    ],
+  },
+};
+
+/** Unbekannte Sprache faellt auf Deutsch zurueck — ein kaputter locale-Wert
+ *  darf keinen Versand scheitern lassen. */
+function pickLocale(locale: string): MailLocale {
+  return (MAIL_LOCALES as readonly string[]).includes(locale) ? (locale as MailLocale) : 'de';
 }
 
-export function renderMail(
-  template: MailTemplate,
-  locale: string,
-  params: MailTemplateParams,
-  baseUrl: string,
-): RenderedMail {
-  // Unbekannte Sprache faellt auf Deutsch zurueck — ein kaputter locale-Wert
-  // darf keinen Versand scheitern lassen.
-  const key: MailLocale = (MAIL_LOCALES as readonly string[]).includes(locale) ? (locale as MailLocale) : 'de';
-  const copy = COPY[template][key];
+function baseUrlWithoutSlash(baseUrl: string): string {
+  return baseUrl.replace(/\/+$/, '');
+}
 
-  const hours = Math.max(1, Math.round((params.expiresAt.getTime() - Date.now()) / 3_600_000));
+export function renderMail(job: MailJob, locale: string, baseUrl: string): RenderedMail {
+  const key = pickLocale(locale);
+
+  if (job.template === 'account-approved') {
+    const copy = APPROVED_COPY[key];
+    const input = {
+      heading: copy.heading(job.params.firstName),
+      paragraphs: [copy.intro],
+      buttonLabel: copy.button,
+      buttonUrl: `${baseUrlWithoutSlash(baseUrl)}/login`,
+      footnotes: copy.footnotes,
+    };
+    return { subject: copy.subject, html: renderHtml(input), text: renderText(input) };
+  }
+
+  const copy = RESET_COPY[key];
+  const hours = Math.max(1, Math.round((job.params.expiresAt.getTime() - Date.now()) / 3_600_000));
   const input = {
-    heading: copy.heading(params.firstName),
+    heading: copy.heading(job.params.firstName),
     paragraphs: [copy.intro],
     buttonLabel: copy.button,
-    buttonUrl: buildUrl(baseUrl, params.token),
-    footnotes: [copy.validity(hours), copy.ignore],
+    // Der Token steht im Query-String, nicht im Pfad: so landet er nicht in
+    // den Access-Logs von nginx und Caddy, die nur den Pfad protokollieren.
+    buttonUrl: `${baseUrlWithoutSlash(baseUrl)}/set-password?token=${encodeURIComponent(job.params.token)}`,
+    footnotes: [copy.validity(hours), ...copy.footnotes],
   };
-
   return { subject: copy.subject, html: renderHtml(input), text: renderText(input) };
 }

@@ -1,10 +1,10 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
+import { AdminActionDto } from './dto/admin-action.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
-import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UsersService } from './users.service.js';
@@ -35,16 +35,19 @@ export class UsersController {
 
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
-  @Post()
-  create(@Body() dto: CreateUserDto) {
-    return this.usersService.create(dto, dto.locale ?? 'de');
-  }
-
-  @UseGuards(RolesGuard)
-  @Roles('ADMIN')
   @Patch(':id')
   update(@Req() req: AuthedRequest, @Param('id') id: string, @Body() dto: UpdateUserDto) {
     return this.usersService.update(id, dto, req.user.id);
+  }
+
+  /** Schaltet ein registriertes Konto frei. Die Rolle bleibt VIEWER und wird
+   *  danach ueber PATCH geaendert. */
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Post(':id/approve')
+  @HttpCode(200)
+  approve(@Param('id') id: string, @Body() dto: AdminActionDto) {
+    return this.usersService.approve(id, dto.locale ?? 'de');
   }
 
   @UseGuards(RolesGuard)

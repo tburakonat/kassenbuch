@@ -19,33 +19,47 @@ einer Moschee, inklusive Benutzerverwaltung mit Rollen und CSV-Export.
 
 ## Features
 
-- **Login/Logout** über httpOnly-Cookie, keine öffentliche Registrierung —
-  User werden ausschließlich von einem Admin eingeladen.
+- **Registrierung mit Freischaltung**: jede kann sich selbst registrieren
+  (Name, E-Mail, eigenes Passwort). **Anmelden kann sie sich erst, wenn ein
+  Admin das Konto freigeschaltet hat** — die Zugangskontrolle liegt also beim
+  Admin, nur die Dateneingabe nicht mehr. Die Rolle startet immer als `VIEWER`.
+  Nach der Freischaltung geht eine E-Mail an die Person, damit sie weiß, dass
+  es losgeht.
+- **Login/Logout** über httpOnly-Cookie.
 - **Passwort vergessen (Self-Service)**: Link per E-Mail, 2 Stunden gültig,
   einmal verwendbar. Die Antwort ist immer neutral, verrät also nicht, ob es
   zu einer Adresse ein Konto gibt.
 - **Rollen** `ADMIN` / `EDITOR` / `VIEWER`:
-  - `ADMIN` verwaltet User (einladen, bearbeiten, E-Mail-Adresse korrigieren,
-    deaktivieren). Ein Passwort kann er niemandem zurücksetzen — das macht
-    jede selbst.
+  - `ADMIN` verwaltet User (freischalten, ablehnen, Rolle ändern,
+    deaktivieren). Anlegen kann er niemanden — das macht die Registrierung.
+    Ein Passwort kann er auch niemandem zurücksetzen und keine E-Mail-Adresse
+    ändern — beides liegt bei der Nutzerin selbst.
   - `EDITOR` darf zusätzlich Einnahmen/Ausgaben anlegen und löschen.
   - `VIEWER` darf nur lesen und CSV-Berichte exportieren.
 - **Einnahmen/Ausgaben-Dashboard** mit Filtern (Monat/Art), Summen und CSV-Export.
 - **Profilseite**: eigenen Namen bearbeiten, eigenes Passwort ändern.
-- **Einladung neuer User**: der Admin vergibt kein Passwort mehr, sondern legt
-  nur Name, E-Mail und Rolle an. Die eingeladene Person setzt ihr Passwort
-  selbst über einen Link aus der Einladungsmail. Bis dahin zeigt die
-  Benutzerliste „Einladung ausstehend“.
+- **Freischalten und Ablehnen**: Wartende stehen oben in der Benutzerliste mit
+  dem Badge „Wartet". Solange zeigt die Zeile kein Rollen-Auswahlfeld — erst
+  freischalten, dann Rolle. „Ablehnen" ist ein Deaktivieren: das Konto bleibt
+  bestehen, fällt aus der Wartegruppe und kann später noch freigeschaltet
+  werden.
+
+  Die Registrierung meldet eine bereits vergebene Adresse mit
+  `EMAIL_TAKEN`. Das verrät einer fremden Person, dass diese Adresse
+  registriert ist — bewusst in Kauf genommen: die neutrale Alternative würde
+  eine Frau, die sich versehentlich zweimal registriert, ewig auf eine
+  Freischaltung warten lassen, die nie kommt. Gegenmaßnahme ist das
+  Rate-Limit (fünf Versuche pro Minute und IP).
 - **Kein Admin-Reset**: der Passwort-Reset ist ausschließlich Self-Service.
   Der Admin kann ihn nicht auslösen und sieht nie ein Passwort. Wer Zugriff
   **entziehen** will, nutzt „Deaktivieren“.
-- **E-Mail-Adresse korrigierbar**: der einzige Fall, den die Nutzerin nicht
-  selbst lösen kann — bei einer vertippten Adresse geht die Mail ins Leere, und
-  weil die Antwort neutral ist, erfährt sie nicht einmal davon. Der Admin
-  korrigiert die Adresse in der Benutzerliste; dabei geht **keine** Mail raus
-  und alle bereits verschickten Links werden ungültig (der alte könnte im
-  Postfach einer fremden Person liegen). Danach nutzt die Nutzerin selbst
-  „Passwort vergessen“.
+- **Die E-Mail-Adresse ist unveränderlich.** Sie ist der Anmeldename und wird
+  bei der Registrierung von der Nutzerin selbst gesetzt; niemand kann sie
+  danach ändern — auch kein Admin. Ein Tippfehler hindert sie **nicht** am
+  Anmelden (dafür braucht sie nur Adresse und Passwort, beides kennt sie), aber
+  Mails an sie kommen nicht an: die Freischaltungs-Mail und, falls sie ihr
+  Passwort je vergisst, der Reset-Link. Dann hilft nur ein neues Konto oder ein
+  Eingriff in der Datenbank.
 - **Passwortwechsel beendet alle Sessions**: jeder Reset und jede Änderung im
   Profil entwertet vorher ausgestellte JWTs. Bei einem kompromittierten Konto
   endet die fremde Session damit sofort statt erst nach `JWT_EXPIRES_IN`.
@@ -224,8 +238,7 @@ Wichtige Variablen:
   Vite-Server (`http://localhost:5173`), nicht das Backend** — sonst laufen
   alle Mail-Links ins Leere. In Docker setzt Compose das automatisch auf
   `FRONTEND_URL`.
-- `PASSWORD_RESET_TOKEN_TTL_HOURS` (2) / `INVITATION_TOKEN_TTL_HOURS` (168) —
-  Laufzeit der Links.
+- `PASSWORD_RESET_TOKEN_TTL_HOURS` (2) — Laufzeit der Reset-Links.
 - `PASSWORD_RESET_MIN_INTERVAL_SECONDS` (60) / `PASSWORD_RESET_MAX_PER_HOUR`
   (3) — stiller Missbrauchsschutz pro Konto.
 - `TRUST_PROXY_HOPS` — Anzahl vertrauenswürdiger Proxys für die Client-IP im
@@ -266,8 +279,7 @@ openssl rand -base64 12       # für ein Passwort, das man mündlich weitergibt
    - Docker: Backend-Container neu starten (führt den Seed automatisch
      aus) oder `docker compose exec backend npx prisma db seed`
 3. Alle anderen benutzen „Passwort vergessen“ auf der Login-Seite und setzen
-   ihr Passwort selbst neu — der Admin kann das für sie nicht auslösen. Er kann
-   nur helfen, indem er eine falsch hinterlegte E-Mail-Adresse korrigiert.
+   ihr Passwort selbst neu — der Admin kann das für sie nicht auslösen.
 
 Der Seed-Weg ist bewusst der Notausgang, wenn der Mailversand selbst kaputt
 ist: er hängt an keiner E-Mail. Kommt bei einzelnen Usern keine Mail an:
@@ -282,10 +294,12 @@ ist: er hängt an keiner E-Mail. Kommt bei einzelnen Usern keine Mail an:
 
 - Automatischer Ablauf von Benutzerrechten (Rollenwechsel erfolgt manuell durch einen Admin)
 - Sprachwahl pro Nutzerin: Mails gehen in der Sprache raus, die die auslösende
-  Person im Browser eingestellt hat. Beim Reset ist das die Nutzerin selbst, bei
-  der Einladung der Admin. Fallback ist Deutsch.
-- Verlorener Postfach-Zugriff: hat eine Nutzerin keinen Zugang mehr zu ihrer
-  hinterlegten Adresse, hilft nur, sie auf eine erreichbare zu ändern
-  (Benutzerliste → „E-Mail ändern“).
+  Person im Browser eingestellt hat. Beim Reset ist das die Nutzerin selbst,
+  bei der Freischaltung der Admin. Fallback ist Deutsch.
+- Adresse ändern: die hinterlegte E-Mail-Adresse ist unveränderlich. Wer sie
+  vertippt hat oder ihr Postfach verliert, bekommt keine Mails mehr — und ohne
+  Reset-Mail keinen Weg zurück, falls das Passwort verloren geht. Bewusst so:
+  ein Änderungsweg über den Admin wäre die letzte Stelle gewesen, an der er in
+  ein fremdes Konto eingreifen kann.
 - Wiederholversuche beim Mailversand (kein Outbox/Queue, siehe
   [Mailversand](#mailversand))

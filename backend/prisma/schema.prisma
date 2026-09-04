@@ -16,33 +16,46 @@ model User {
   id String @id @default(uuid())
 
   email String @unique
-  /// Optional, weil eingeladene Nutzerinnen noch kein Passwort haben — sie
-  /// setzen es selbst ueber den Link aus der Einladungsmail.
-  passwordHash String?
+  /// Jede setzt ihr Passwort bei der Registrierung selbst.
+  passwordHash String
   firstName    String
   lastName     String
   role         Role     @default(VIEWER)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
+  /// Admin-Schalter. NICHT der Freischaltungs-Zustand — siehe approvedAt.
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  /// Wann ein Admin das Konto freigeschaltet hat. `null` = wartet noch, kann
+  /// sich also nicht anmelden. Bewusst ein Zeitstempel und kein Bool: isActive
+  /// bleibt damit der reine Admin-Schalter, und man sieht, seit wann jemand
+  /// dabei ist.
+  ///
+  /// Die Auswertungsreihenfolge ist ueberall dieselbe (Login, Anzeige):
+  /// !isActive -> "Inaktiv", sonst approvedAt == null -> "Wartet", sonst
+  /// "Aktiv". Deshalb macht "Deaktivieren" eine wartende Registrierung zur
+  /// Ablehnung, ohne dass es einen eigenen Ablehnungs-Pfad braucht.
+  approvedAt DateTime?
 
   /// Entwertet jeden vorher ausgestellten JWT (Vergleich gegen dessen `iat`
-  /// in jwt.strategy.ts). Gesetzt bei Reset, Einladungs-Aktivierung und
-  /// "Passwort aendern" — war ein Konto fremdbenutzt, endet die fremde
-  /// Session damit sofort und nicht erst nach JWT_EXPIRES_IN.
+  /// in jwt.strategy.ts). Gesetzt bei jedem Passwortwechsel — war ein Konto
+  /// fremdbenutzt, endet die fremde Session damit sofort und nicht erst nach
+  /// JWT_EXPIRES_IN.
   passwordChangedAt DateTime?
 
   transactions Transaction[]
   tokens       UserToken[]
 }
 
+/// Nur PASSWORD_RESET ist in Gebrauch. INVITATION stammt aus dem entfernten
+/// Einladungs-Flow und bleibt bestehen, weil das Entfernen eines
+/// Postgres-Enum-Werts eine mehrstufige Typ-Migration ohne funktionalen
+/// Gewinn waere.
 enum UserTokenPurpose {
   PASSWORD_RESET
   INVITATION
 }
 
-/// Einmal-Token fuer die per Mail verschickten Links. Traegt beide Faelle:
-/// "Passwort vergessen" und die Einladung neuer Nutzerinnen — derselbe
-/// Mechanismus, nur andere Laufzeit und anderes Mail-Template.
+/// Einmal-Token fuer den per Mail verschickten Reset-Link.
 model UserToken {
   id      String @id @default(uuid())
   userId  String

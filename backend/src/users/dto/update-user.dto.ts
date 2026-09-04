@@ -1,11 +1,12 @@
-import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
 import { Role } from '../../generated/prisma/enums.js';
 
+/**
+ * Die E-Mail-Adresse ist bewusst NICHT aenderbar: sie ist der Anmeldename und
+ * wird bei der Registrierung von der Nutzerin selbst gesetzt. Ein Tippfehler
+ * hindert sie nicht am Anmelden — nur Mails an sie kommen dann nicht an.
+ */
 export class UpdateUserDto {
-  @IsOptional()
-  @IsEmail({}, { message: 'EMAIL_INVALID' })
-  email?: string;
-
   @IsOptional()
   @IsString({ message: 'FIRST_NAME_REQUIRED' })
   @MinLength(1, { message: 'FIRST_NAME_REQUIRED' })

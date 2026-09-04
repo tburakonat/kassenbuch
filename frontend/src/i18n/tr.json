@@ -13,8 +13,7 @@
     "profile": "Profil"
   },
   "actions": {
-    "newTransaction": "Yeni kayıt ekle",
-    "newUser": "Yeni kullanıcı ekle"
+    "newTransaction": "Yeni kayıt ekle"
   },
   "auth": {
     "subtitle": "Kadınlar Kolu mali yönetimi",
@@ -33,8 +32,6 @@
     "backToLogin": "Girişe dön",
     "setPasswordSubtitle": "Yeni şifre belirleme",
     "setPasswordIntro": "En az 8 karakterden oluşan yeni bir şifre seçin.",
-    "invitationSubtitle": "Hoş geldiniz, {{firstName}}",
-    "invitationIntro": "Hesabınızı etkinleştirmek için en az 8 karakterlik bir şifre belirleyin.",
     "newPasswordLabel": "Yeni Şifre",
     "confirmPasswordLabel": "Şifreyi Tekrarla",
     "setPasswordSubmit": "Şifreyi kaydet",
@@ -44,7 +41,14 @@
     "toLogin": "Girişe git",
     "passwordMismatch": "İki şifre birbiriyle eşleşmiyor.",
     "resetLinkInvalidTitle": "Bağlantı artık geçerli değil",
-    "requestNewLink": "Yeni bağlantı iste"
+    "requestNewLink": "Yeni bağlantı iste",
+    "registerLink": "Hesabınız yok mu? Kayıt olun",
+    "registerSubtitle": "Hesap başvurusu",
+    "registerIntro": "Bir hesap oluşturun. Bir yönetici hesabı onaylar — ancak ondan sonra giriş yapabilirsiniz.",
+    "registerSubmit": "Hesap başvurusu yap",
+    "registerSubmitting": "Gönderiliyor…",
+    "registerSentTitle": "Başvurunuz alındı",
+    "registerSentBody": "\"{{email}}\" için hesabınız oluşturuldu. Bir yönetici onayladığında size bir e-posta gelir ve giriş yapabilirsiniz."
   },
   "dashboard": {
     "title": "Kasa Defteri"
@@ -93,15 +97,12 @@
   },
   "users": {
     "pageTitle": "Kullanıcı Yönetimi",
-    "formTitle": "Yeni Kullanıcı Ekle",
     "listTitle": "Kullanıcılar",
     "firstNameLabel": "Ad",
     "lastNameLabel": "Soyad",
-    "emailLabel": "E-posta",
     "roleLabel": "Rol",
     "submitting": "Kaydediliyor…",
     "deactivated": "Kullanıcı devre dışı bırakıldı.",
-    "roleHeader": "Rol",
     "statusActive": "Aktif",
     "statusInactive": "Pasif",
     "you": "Siz",
@@ -125,14 +126,14 @@
     "emailReadonlyLabel": "E-posta",
     "saveProfile": "Kaydet",
     "profileSaved": "Profil kaydedildi.",
-    "submitInvite": "Davet et",
-    "pendingInvite": "Davet bekliyor",
-    "invited": "Davet gönderildi.",
-    "editEmailAction": "E-postayı değiştir",
-    "editEmailTitle": "E-posta adresini değiştir",
-    "editEmailHint": "Yalnızca adresi düzeltir — bu sırada e-posta gönderilmez. Henüz şifre belirlemeyen kişi, ardından yeni adresiyle kendisi \"Şifremi unuttum\" adımını kullanır.",
-    "editEmailSubmit": "Adresi kaydet",
-    "emailChanged": "E-posta adresi değiştirildi."
+    "statusPending": "Bekliyor",
+    "approveAction": "Onayla",
+    "approved": "Hesap onaylandı.",
+    "rejectAction": "Reddet",
+    "rejectConfirmTitle": "Başvuruyu Reddet",
+    "rejectConfirmBody": "\"{{name}}\" adlı kişinin başvurusunu reddetmek istiyor musunuz? Bu kişi giriş yapamaz. Hesabı daha sonra yine onaylayabilirsiniz.",
+    "rejectConfirmYes": "Evet, reddet",
+    "roleHeader": "Rol"
   },
   "settings": {
     "title": "Ayarlar",
@@ -170,6 +171,8 @@
     "RESET_TOKEN_EXPIRED": "Bu bağlantının süresi doldu. Lütfen yeni bir bağlantı isteyin.",
     "RESET_TOKEN_USED": "Bu bağlantı daha önce kullanılmış. Lütfen yeni bir bağlantı isteyin.",
     "MAIL_SEND_FAILED": "E-posta gönderilemedi. Lütfen daha sonra tekrar deneyin.",
-    "RATE_LIMITED": "Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin."
+    "RATE_LIMITED": "Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.",
+    "ACCOUNT_PENDING_APPROVAL": "Hesabınız henüz onaylanmadı. Onaylandığında size bir e-posta gönderilir.",
+    "CURRENT_PASSWORD_REQUIRED": "Lütfen mevcut şifrenizi girin."
   }
 }

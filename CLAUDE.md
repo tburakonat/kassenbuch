@@ -113,9 +113,11 @@ Nutzer) etwas anderes bevorzugst:
   - `GET /auth/me` — gibt den eingeloggten Benutzer zurück (401 via
     `JwtAuthGuard`, wenn nicht eingeloggt)
   - `GET /health` — einfacher Health-Check ohne Auth, für Docker-Healthchecks
-  - Es gibt **keinen** öffentlichen Self-Registrierungs-Endpunkt — Benutzer
-    werden vorerst nur über ein Seed-Skript angelegt, da es sich um eine
-    geschlossene Gruppe (die Frauenabteilung) handelt.
+  - `POST /auth/register` — öffentliche Selbstregistrierung. Legt ein Konto
+    mit Rolle `VIEWER` an, das sich **nicht** anmelden kann, bis ein Admin es
+    über `POST /users/:id/approve` freischaltet. Die Gruppe bleibt damit
+    geschlossen — die Kontrolle ist die Freischaltung, nicht ein fehlender
+    Registrierungs-Endpunkt. Der Admin legt selbst keine Konten an.
 - **Migrationen:** Prisma Migrate von Anfang an einrichten
   (`prisma migrate dev` lokal, `prisma migrate deploy` beim
   Container-Start), erste Migration erzeugt die `User`-Tabelle. Kein

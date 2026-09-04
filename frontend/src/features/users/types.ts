@@ -8,19 +8,15 @@ export interface ManagedUser {
   role: Role
   isActive: boolean
   createdAt: string
-  /** false = eingeladen, hat aber noch kein Passwort gesetzt. */
-  hasPassword: boolean
-}
-
-export interface CreateUserInput {
-  email: string
-  firstName: string
-  lastName: string
-  role: Role
+  /**
+   * `null` = wartet noch auf die Freischaltung durch einen Admin und kann
+   * sich nicht anmelden. Auswertung immer in dieser Reihenfolge:
+   * `!isActive` -> inaktiv, sonst `approvedAt === null` -> wartet, sonst aktiv.
+   */
+  approvedAt: string | null
 }
 
 export interface UpdateUserInput {
-  email?: string
   firstName?: string
   lastName?: string
   role?: Role

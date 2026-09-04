@@ -1,14 +1,11 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { translateApiError } from '../api/errors'
 import { useAuth, type Role } from '../auth/AuthContext'
 import { Card } from '../components/ui/Card'
 import { useToast } from '../components/ui/Toast'
 import { usersApi } from '../features/users/api'
-import { UserForm } from '../features/users/UserForm'
 import { UserList } from '../features/users/UserList'
 import { useUsers } from '../features/users/useUsers'
-import { Fab } from '../layout/Fab'
 import { Page } from '../layout/Page'
 
 export function Users() {
@@ -16,7 +13,6 @@ export function Users() {
   const { t } = useTranslation()
   const { users, refresh } = useUsers()
   const showToast = useToast()
-  const [formOpen, setFormOpen] = useState(false)
 
   const handleRoleChange = async (id: string, role: Role) => {
     try {
@@ -46,39 +42,30 @@ export function Users() {
     }
   }
 
-  const handleEmailSaved = async () => {
-    // Anders als beim Rollenwechsel aendert sich die angezeigte Adresse —
-    // die Liste muss also neu geladen werden. Fehler behandelt das Formular
-    // selbst inline, damit das Sheet offen bleiben kann.
-    showToast(t('users.emailChanged'))
-    await refresh()
-  }
-
-  const handleCreated = async () => {
-    showToast(t('users.invited'))
-    await refresh()
+  const handleApprove = async (id: string) => {
+    try {
+      await usersApi.approve(id)
+      showToast(t('users.approved'))
+      await refresh()
+    } catch (err) {
+      showToast(translateApiError(t, err))
+    }
   }
 
   return (
-    <>
-      <Page title={t('users.pageTitle')}>
-        <Card title={t('users.listTitle')} flush>
-          {user && (
-            <UserList
-              users={users}
-              currentUserId={user.id}
-              onRoleChange={handleRoleChange}
-              onDeactivate={handleDeactivate}
-              onEmailSaved={handleEmailSaved}
-              onReactivate={handleReactivate}
-            />
-          )}
-        </Card>
-      </Page>
-
-      <Fab label={t('actions.newUser')} onClick={() => setFormOpen(true)} />
-
-      {formOpen && <UserForm onCreated={handleCreated} onClose={() => setFormOpen(false)} />}
-    </>
+    <Page title={t('users.pageTitle')}>
+      <Card title={t('users.listTitle')} flush>
+        {user && (
+          <UserList
+            users={users}
+            currentUserId={user.id}
+            onRoleChange={handleRoleChange}
+            onDeactivate={handleDeactivate}
+            onReactivate={handleReactivate}
+            onApprove={handleApprove}
+          />
+        )}
+      </Card>
+    </Page>
   )
 }

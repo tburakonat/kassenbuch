@@ -1,7 +1,7 @@
 # Deployment-Checkliste: Passwort-Reset per E-Mail
 
 Diese Datei beschreibt genau die Schritte, die für das Deployment des
-Passwort-Reset- und Einladungs-Flows nötig sind. Alles, was **einmalig** ist,
+Mailversands (Passwort-Reset, Registrierung mit Freischaltung) nötig sind. Alles, was **einmalig** ist,
 steht in Schritt 1–3; Schritt 4–6 sind der normale Deploy-Ablauf.
 
 Der Code ist fertig und lokal gegen Mailpit verifiziert. Was fehlt, ist
@@ -78,7 +78,6 @@ gelesen. Vorlage ist `.env.example`.
 | `RESEND_API_KEY` | der `re_…`-Key aus Schritt 1.1 | Leer lassen = es werden **keine** Mails verschickt, der Reset-Link landet nur im Backend-Log. |
 | `MAIL_FROM` | siehe oben | |
 | `PASSWORD_RESET_TOKEN_TTL_HOURS` | `2` | Laufzeit des Reset-Links. |
-| `INVITATION_TOKEN_TTL_HOURS` | `168` | 7 Tage — Einladungen brauchen mehr Luft als Resets. |
 | `PASSWORD_RESET_MIN_INTERVAL_SECONDS` | `60` | Frühestens jede Minute eine Mail pro Konto. |
 | `PASSWORD_RESET_MAX_PER_HOUR` | `3` | Höchstens drei pro Konto und Stunde. |
 | `TRUST_PROXY_HOPS` | `2` | **Wichtig, dass es genau 2 ist:** Die Kette ist Caddy → nginx → Backend, beide setzen `X-Forwarded-For`. Bei einem zu niedrigen Wert sieht das Rate-Limit nur die IP des nginx-Containers und wirft alle Besucherinnen in einen gemeinsamen Eimer; bei einem zu hohen Wert wird es durch einen gefälschten Header umgehbar. |
@@ -127,6 +126,23 @@ cd /pfad/zum/repo
 git pull
 docker compose up --build -d
 ```
+
+### ⚠️ Einmalig vor diesem Deploy: Konten ohne Passwort prüfen
+
+Die Migration `add_user_approval` macht `passwordHash` wieder `NOT NULL` und
+**löscht dazu Konten ohne Passwort**. Das sind nie angenommene Einladungen aus
+dem entfernten Einladungs-Flow. Vorher nachsehen, ob es welche gibt:
+
+```bash
+docker compose exec -T db psql -U kassenbuch -c 'SELECT email FROM "User" WHERE "passwordHash" IS NULL;'
+```
+
+Kommt eine Adresse zurück, sag der Person vorher Bescheid — sie muss sich nach
+dem Deploy neu registrieren. Gefahrlos ist das Löschen, weil ein nie
+angemeldetes Konto keine Einträge erzeugt haben kann.
+
+Alle **bestehenden** Konten werden von der Migration als freigeschaltet
+markiert (`approvedAt = createdAt`) und können sich unverändert anmelden.
 
 Die Datenbank-Migration läuft **automatisch**: der Entrypoint des Backends
 führt vor dem Start `prisma migrate deploy` aus. Die neue Migration
@@ -209,21 +225,21 @@ Erwartet: `200` fünfmal, dann `429`. Kommt das `429` schon beim ersten Versuch,
 ist `TRUST_PROXY_HOPS` zu niedrig und alle Besucherinnen teilen einen Eimer.
 Kommt es nie, ist es zu hoch.
 
-### 6.5 Einladung
+### 6.5 Registrierung und Freischaltung
 
-Als Admin unter *Benutzer* eine neue Person anlegen — **es gibt kein
-Passwortfeld mehr**. Sie erscheint mit dem Badge „Einladung ausstehend",
-bekommt eine Einladungsmail und setzt ihr Passwort selbst; danach verschwindet
-das Badge. In derselben Zeile darf **kein** Knopf zum Zurücksetzen eines
-Passworts auftauchen.
-
-### 6.6 E-Mail-Korrektur (der einzige Admin-Eingriff)
-
-Eine Person mit absichtlich vertippter Adresse anlegen, dann „E-Mail ändern" →
-korrigieren. Erwartet: Bestätigung, die Zeile zeigt die neue Adresse, und im
-Resend-Dashboard erscheint dabei **keine** Mail. Danach fordert die Person mit
-der korrigierten Adresse selbst „Passwort vergessen" an — das muss sofort
-funktionieren, ohne dass der Cooldown sie eine Minute blockiert.
+1. Abgemeldet auf `/login` → „Noch kein Konto? Registrieren" → Formular
+   ausfüllen → Bestätigungsschirm. Es geht dabei **keine** Mail raus.
+2. Sofort anmelden versuchen → Meldung „Ihr Konto ist noch nicht
+   freigeschaltet", **kein** Login.
+3. Dieselbe Adresse mit **falschem** Passwort → muss „E-Mail oder Passwort ist
+   falsch" liefern, nicht den Freischaltungs-Hinweis. Sonst wäre der Login ein
+   Orakel darüber, welche Adressen registriert sind.
+4. Als Admin unter *Benutzer*: die Wartende steht **oben**, Badge „Wartet",
+   **kein** Rollen-Auswahlfeld, Aktionen „Freischalten"/„Ablehnen". Es gibt
+   keinen Knopf zum Anlegen und kein Plus-Symbol mehr auf der Seite.
+5. „Freischalten" → Badge wechselt auf „Aktiv", Rollen-Auswahlfeld erscheint,
+   Mail „Ihr Zugang ist freigeschaltet" kommt an und verlinkt `/login`.
+6. Anmelden klappt jetzt, die Rolle ist `VIEWER`.
 
 ---
 
@@ -265,22 +281,29 @@ komplett kaputtem Mailversand:
    überschreibt das Passwort des Admin-Accounts und beendet dabei alle noch
    offenen Sessions dieses Accounts.
 3. Alle übrigen benutzen „Passwort vergessen" auf der Login-Seite. Der Admin
-   kann das nicht für sie auslösen — er kann nur eine falsch hinterlegte
-   E-Mail-Adresse korrigieren (Benutzerliste → „E-Mail ändern").
+   kann das nicht für sie auslösen.
 
 ---
 
 ## Verhaltensänderungen, die du kennen solltest
 
-Drei Dinge funktionieren nach diesem Deployment anders als vorher:
+Vier Dinge funktionieren nach diesem Deployment anders als vorher:
 
+- **Der Admin legt keine Konten mehr an.** Wer dazukommen will, registriert
+  sich selbst; der Admin schaltet frei. Das Anlegen-Formular und das
+  Plus-Symbol auf der Benutzerseite sind weg, ebenso der Einladungs-Flow samt
+  Einladungsmail.
+- **Neue Konten können sich erst nach der Freischaltung anmelden** und starten
+  als `VIEWER`. Solange bekommen sie beim Login einen eigenen Hinweis statt
+  „Passwort falsch" — aber nur, wenn das Passwort stimmt.
 - **Es gibt keinen Admin-Reset mehr.** Der Passwort-Reset ist ausschließlich
   Self-Service; der Admin kann ihn für niemanden auslösen. **Wer Zugriff
-  entziehen will, nutzt „Deaktivieren".** Der einzige Fall, in dem der Admin
-  eingreifen muss, ist eine vertippte E-Mail-Adresse — dafür gibt es in der
-  Benutzerliste „E-Mail ändern". Dabei geht keine Mail raus, und alle schon
-  verschickten Links werden ungültig, weil der alte im Postfach einer fremden
-  Person liegen könnte.
+  entziehen will, nutzt „Deaktivieren".**
+- **Die E-Mail-Adresse ist unveränderlich.** Sie ist der Anmeldename und kommt
+  aus der Registrierung; auch ein Admin kann sie nicht ändern. Ein Tippfehler
+  hindert die Nutzerin nicht am Anmelden, aber sie bekommt keine Mails — also
+  auch keinen Reset-Link, falls sie ihr Passwort vergisst. Dann bleibt nur ein
+  neues Konto oder ein Eingriff in der Datenbank.
 - **Das Rate-Limit gilt für alle.** Der Admin-Weg umging den Cooldown, jetzt
   gibt es ihn nicht mehr: eine Mail pro Minute, drei pro Stunde und Konto.
   Mehrfaches Anfordern liefert stillschweigend keine zweite Mail.
@@ -301,7 +324,7 @@ Bewusst nicht gelöst, keine offenen Aufgaben für dieses Deployment:
   zusätzlichen Container.
 - **Keine Sprachwahl pro Nutzerin.** Die Mail geht in der Sprache raus, die die
   auslösende Person im Browser eingestellt hat. Beim Reset ist das die Nutzerin
-  selbst, bei der Einladung der Admin. Fallback ist Deutsch.
+  selbst, bei der Freischaltung der Admin. Fallback ist Deutsch.
 - **Verlorener Postfach-Zugriff.** Kommt eine Nutzerin nicht mehr an ihre
   hinterlegte Adresse, hilft nur, sie auf eine erreichbare zu ändern.
 

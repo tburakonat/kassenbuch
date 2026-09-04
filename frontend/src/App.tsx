@@ -5,6 +5,7 @@ import { Dashboard } from './pages/Dashboard'
 import { ForgotPassword } from './pages/ForgotPassword'
 import { Login } from './pages/Login'
 import { Profile } from './pages/Profile'
+import { Register } from './pages/Register'
 import { SetPassword } from './pages/SetPassword'
 import { Users } from './pages/Users'
 
@@ -17,6 +18,7 @@ function App() {
           {/* Oeffentlich und bewusst ohne Umleitung fuer Eingeloggte: ein
               Reset-Link muss auch funktionieren, wenn noch eine alte
               Session im Browser liegt. */}
+          <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/set-password" element={<SetPassword />} />
 

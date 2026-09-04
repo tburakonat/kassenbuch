@@ -6,7 +6,6 @@ import { AccountTokensService } from './account-tokens.service.js';
 
 const CONFIG: Record<string, string> = {
   PASSWORD_RESET_TOKEN_TTL_HOURS: '2',
-  INVITATION_TOKEN_TTL_HOURS: '168',
   PASSWORD_RESET_MIN_INTERVAL_SECONDS: '60',
   PASSWORD_RESET_MAX_PER_HOUR: '3',
 };
@@ -18,6 +17,7 @@ const USER = {
   lastName: 'Demir',
   passwordHash: 'hash',
   passwordChangedAt: null,
+  approvedAt: new Date('2026-01-01'),
   role: 'VIEWER' as const,
   isActive: true,
   createdAt: new Date(),
@@ -56,7 +56,7 @@ function setup() {
 describe('AccountTokensService', () => {
   it('speichert nur den SHA-256-Hash, nie den Rohtoken', async () => {
     const { service, mail, created } = setup();
-    await service.issueForUser(USER, 'PASSWORD_RESET', 'de');
+    await service.issueForUser(USER, 'de');
 
     const rawToken = (mail.send as ReturnType<typeof vi.fn>).mock.calls[0][0].params.token as string;
     expect(created).toHaveLength(1);
@@ -65,31 +65,19 @@ describe('AccountTokensService', () => {
     expect(JSON.stringify(created[0])).not.toContain(rawToken);
   });
 
-  it('entwertet vorher offene Tokens desselben Zwecks', async () => {
+  it('entwertet vorher offene Tokens', async () => {
     const { service, prisma } = setup();
-    await service.issueForUser(USER, 'PASSWORD_RESET', 'de');
+    await service.issueForUser(USER, 'de');
     expect(prisma.userToken.updateMany).toHaveBeenCalledWith({
-      where: { userId: USER.id, purpose: 'PASSWORD_RESET', usedAt: null },
+      where: { userId: USER.id, usedAt: null },
       data: { usedAt: expect.any(Date) },
     });
   });
 
-  it('waehlt das Template nach dem Zweck', async () => {
+  it('verschickt die Reset-Mail in der uebergebenen Sprache', async () => {
     const { service, mail } = setup();
-    await service.issueForUser(USER, 'INVITATION', 'tr');
-    expect(mail.send).toHaveBeenCalledWith(expect.objectContaining({ template: 'invitation', locale: 'tr' }));
-  });
-
-  it('nutzt fuer Einladungen die laengere Laufzeit', async () => {
-    const { service, created } = setup();
-    await service.issueForUser(USER, 'PASSWORD_RESET', 'de');
-    const resetExpiry = (created[0].expiresAt as Date).getTime();
-
-    const second = setup();
-    await second.service.issueForUser(USER, 'INVITATION', 'de');
-    const inviteExpiry = (second.created[0].expiresAt as Date).getTime();
-
-    expect(inviteExpiry).toBeGreaterThan(resetExpiry);
+    await service.issueForUser(USER, 'tr');
+    expect(mail.send).toHaveBeenCalledWith(expect.objectContaining({ template: 'password-reset', locale: 'tr' }));
   });
 
   it('loescht den Token wieder, wenn der Mailversand scheitert', async () => {
@@ -98,7 +86,7 @@ describe('AccountTokensService', () => {
     const { service, prisma, mail } = setup();
     (mail.send as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('SMTP weg'));
 
-    const sent = await service.issueForUser(USER, 'PASSWORD_RESET', 'de');
+    const sent = await service.issueForUser(USER, 'de');
 
     expect(sent).toBe(false);
     expect(prisma.userToken.delete).toHaveBeenCalledWith({ where: { id: 'token-1' } });
@@ -106,7 +94,7 @@ describe('AccountTokensService', () => {
 
   it('meldet Erfolg, wenn die Mail rausging', async () => {
     const { service } = setup();
-    await expect(service.issueForUser(USER, 'PASSWORD_RESET', 'de')).resolves.toBe(true);
+    await expect(service.issueForUser(USER, 'de')).resolves.toBe(true);
   });
 
   describe('isCoolingDown', () => {

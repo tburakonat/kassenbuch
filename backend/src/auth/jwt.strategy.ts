@@ -24,7 +24,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   async validate(payload: { sub: string; iat?: number }) {
     const user = await this.usersService.findById(payload.sub);
-    if (!user || !user.isActive) {
+    // Defense-in-depth: ein wartendes Konto bekommt ueber den Login gar kein
+    // JWT, aber beide Tore pruefen dieselbe Invariante.
+    if (!user || !user.isActive || !user.approvedAt) {
       throw new UnauthorizedException();
     }
 

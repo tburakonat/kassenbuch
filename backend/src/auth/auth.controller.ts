@@ -8,6 +8,7 @@ import { AuthService } from './auth.service.js';
 import { ACCESS_TOKEN_COOKIE, accessTokenCookieOptions } from './cookie.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
+import { RegisterDto } from './dto/register.dto.js';
 import { SetPasswordDto } from './dto/set-password.dto.js';
 import { VerifyTokenDto } from './dto/verify-token.dto.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
@@ -49,6 +50,19 @@ export class AuthController {
       throw new UnauthorizedException();
     }
     return { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role };
+  }
+
+  /**
+   * Oeffentliche Registrierung. Das Konto entsteht sofort, kann sich aber
+   * erst nach der Freischaltung durch einen Admin anmelden.
+   */
+  @UseGuards(RateLimitGuard)
+  @RateLimit(PUBLIC_RATE_LIMIT)
+  @Post('register')
+  @HttpCode(201)
+  async register(@Body() dto: RegisterDto) {
+    await this.authService.register(dto);
+    return { success: true };
   }
 
   /**

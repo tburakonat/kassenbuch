@@ -15,10 +15,7 @@ const requireEnv = (name: string): string => {
  * Prueft, ob das konfigurierte Passwort dem bereits gespeicherten entspricht.
  * Ein unlesbarer Hash gilt als "anders", damit der Seed ihn ersetzen kann.
  */
-const isSamePassword = async (hash: string | null, password: string): Promise<boolean> => {
-  if (!hash) {
-    return false;
-  }
+const isSamePassword = async (hash: string, password: string): Promise<boolean> => {
   try {
     return await argon2.verify(hash, password);
   } catch {
@@ -37,6 +34,10 @@ async function main() {
 
   const existing = await prisma.user.findUnique({ where: { email } });
 
+  // Der Admin ist immer freigeschaltet — er ist der Notzugang, und nur
+  // Admins koennen freischalten. Ohne das waere der erste Deploy ein
+  // Deadlock. Ein bestehendes approvedAt bleibt erhalten.
+  //
   // Der Seed laeuft bei JEDEM Container-Start (siehe docker-entrypoint.sh).
   // Ist das Passwort unveraendert, darf er den Hash deshalb nicht neu
   // schreiben: mit passwordChangedAt wuerde sonst jeder Deploy den Admin
@@ -45,7 +46,7 @@ async function main() {
   if (existing && (await isSamePassword(existing.passwordHash, password))) {
     const user = await prisma.user.update({
       where: { email },
-      data: { firstName, lastName, role: 'ADMIN', isActive: true },
+      data: { firstName, lastName, role: 'ADMIN', isActive: true, approvedAt: existing.approvedAt ?? new Date() },
     });
     console.log(`Admin user unchanged: ${user.email}`);
   } else {
@@ -55,8 +56,16 @@ async function main() {
       // Ein tatsaechlich geaendertes Passwort entwertet bestehende Sessions —
       // genau wie ein Reset ueber die App. Beim Neuanlegen bleibt
       // passwordChangedAt null: es gibt noch keine Sessions zu entwerten.
-      update: { passwordHash, passwordChangedAt: new Date(), firstName, lastName, role: 'ADMIN', isActive: true },
-      create: { email, passwordHash, firstName, lastName, role: 'ADMIN', isActive: true },
+      update: {
+        passwordHash,
+        passwordChangedAt: new Date(),
+        firstName,
+        lastName,
+        role: 'ADMIN',
+        isActive: true,
+        approvedAt: existing?.approvedAt ?? new Date(),
+      },
+      create: { email, passwordHash, firstName, lastName, role: 'ADMIN', isActive: true, approvedAt: new Date() },
     });
     console.log(`Seeded admin user: ${user.email}`);
   }

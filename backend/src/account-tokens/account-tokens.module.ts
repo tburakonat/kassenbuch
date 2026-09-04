@@ -3,10 +3,10 @@ import { MailModule } from '../mail/mail.module.js';
 import { AccountTokensService } from './account-tokens.service.js';
 
 /**
- * Eigenes Modul, damit sowohl AuthModule (Self-Service) als auch UsersModule
- * (Admin) die Token-Logik nutzen koennen. Laege sie in einem der beiden,
- * entstuende ein Import-Zyklus — AuthModule importiert UsersModule bereits.
- * Deshalb haengt AccountTokensService bewusst NICHT an UsersService.
+ * Eigenes Modul, damit die Token-Logik nicht in AuthModule liegen muss: sie
+ * haengt an PrismaService und MailService, aber bewusst NICHT an UsersService
+ * — sonst entstuende ein Import-Zyklus, weil AuthModule UsersModule bereits
+ * importiert.
  */
 @Module({
   imports: [MailModule],

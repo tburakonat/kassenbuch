@@ -1,23 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import nodemailer, { type Transporter } from 'nodemailer';
-import { renderMail, type MailTemplate, type MailTemplateParams } from './templates/index.js';
+import { renderMail, type MailJob } from './templates/index.js';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 const SEND_TIMEOUT_MS = 10_000;
 
-export interface SendMailInput {
+export type SendMailInput = MailJob & {
   to: string;
-  template: MailTemplate;
   locale: string;
-  params: MailTemplateParams;
   /**
    * Wird als Resend-`Idempotency-Key` mitgeschickt (max. 256 Zeichen, 24h
-   * Lebensdauer). Die UserToken-id ist dafuer ein natuerlicher Wert: ein
-   * Wiederholungsversuch derselben Anforderung erzeugt keine zweite Mail.
+   * Lebensdauer). Ein Wiederholungsversuch derselben Anforderung erzeugt
+   * damit keine zweite Mail — Reset-Mails nutzen die UserToken-id,
+   * Freischaltungs-Mails `approved:<userId>`.
    */
   idempotencyKey: string;
-}
+};
 
 type Transport = 'resend' | 'smtp' | 'log';
 
@@ -67,7 +66,7 @@ export class MailService {
   }
 
   async send(input: SendMailInput): Promise<void> {
-    const { subject, html, text } = renderMail(input.template, input.locale, input.params, this.baseUrl);
+    const { subject, html, text } = renderMail(input, input.locale, this.baseUrl);
 
     switch (this.transport) {
       case 'resend':

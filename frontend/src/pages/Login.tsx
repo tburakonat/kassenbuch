@@ -65,6 +65,10 @@ export function Login() {
         <Link to="/forgot-password" className={AUTH_LINK}>
           {t('auth.forgotLink')}
         </Link>
+
+        <Link to="/register" className={AUTH_LINK}>
+          {t('auth.registerLink')}
+        </Link>
       </form>
     </AuthShell>
   )

@@ -1,8 +1,9 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { AccountTokensService } from '../account-tokens/account-tokens.service.js';
 import { UsersService } from '../users/users.service.js';
+import type { RegisterDto } from './dto/register.dto.js';
 
 @Injectable()
 export class AuthService {
@@ -18,21 +19,28 @@ export class AuthService {
       throw new UnauthorizedException({ statusCode: 401, error: 'INVALID_CREDENTIALS', codes: ['INVALID_CREDENTIALS'] });
     }
 
-    // Eingeladen, aber noch nicht aktiviert: es gibt kein Passwort zu pruefen.
-    // Bewusst derselbe neutrale Code — ein eigener wuerde verraten, dass die
-    // Adresse existiert (anders als ACCOUNT_DISABLED, das erst nach
-    // erfolgreicher Passwortpruefung greift).
-    if (!user.passwordHash) {
-      throw new UnauthorizedException({ statusCode: 401, error: 'INVALID_CREDENTIALS', codes: ['INVALID_CREDENTIALS'] });
-    }
-
     const passwordValid = await argon2.verify(user.passwordHash, password);
     if (!passwordValid) {
       throw new UnauthorizedException({ statusCode: 401, error: 'INVALID_CREDENTIALS', codes: ['INVALID_CREDENTIALS'] });
     }
 
+    // Beide Status-Zweige stehen bewusst NACH argon2.verify: nur wer das
+    // richtige Passwort kennt, erfaehrt den Kontostatus. Vorgezogen waeren sie
+    // ein Orakel darueber, welche Adressen registriert sind.
+    //
+    // Reihenfolge wie in der Anzeige: deaktiviert schlaegt "wartet noch". Eine
+    // abgelehnte Registrierung (deaktiviert UND nicht freigeschaltet) soll
+    // "deaktiviert" hoeren, nicht "warte noch ein bisschen".
     if (!user.isActive) {
       throw new UnauthorizedException({ statusCode: 401, error: 'ACCOUNT_DISABLED', codes: ['ACCOUNT_DISABLED'] });
+    }
+
+    if (!user.approvedAt) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        error: 'ACCOUNT_PENDING_APPROVAL',
+        codes: ['ACCOUNT_PENDING_APPROVAL'],
+      });
     }
 
     return user;
@@ -56,17 +64,41 @@ export class AuthService {
    */
   async forgotPassword(email: string, locale: string): Promise<void> {
     const user = await this.usersService.findByEmail(email);
-    if (!user || !user.isActive) {
+    // Wartende Konten wie inaktive still ueberspringen: ein Reset-Link liesse
+    // sie ihr Passwort aendern, anmelden koennten sie sich danach trotzdem
+    // nicht — verwirrend ohne Nutzen.
+    if (!user || !user.isActive || !user.approvedAt) {
       return;
     }
     if (await this.accountTokens.isCoolingDown(user.id)) {
       return;
     }
 
-    // Wer noch kein Passwort hat, wurde eingeladen und braucht keine
-    // Reset-, sondern erneut eine Einladungsmail.
-    const purpose = user.passwordHash ? 'PASSWORD_RESET' : 'INVITATION';
-    await this.accountTokens.issueForUser(user, purpose, locale);
+    await this.accountTokens.issueForUser(user, locale);
+  }
+
+  /**
+   * Legt ein Konto an, das sich noch nicht anmelden kann: `approvedAt` bleibt
+   * null, bis ein Admin freischaltet. Die Rolle kommt aus dem Schema-Default
+   * (VIEWER) und wird hier bewusst nicht gesetzt.
+   */
+  async register(dto: RegisterDto): Promise<void> {
+    const existing = await this.usersService.findByEmail(dto.email);
+    if (existing) {
+      // Verraet, dass die Adresse registriert ist — bewusst in Kauf genommen:
+      // die neutrale Alternative wuerde eine Frau, die sich versehentlich
+      // zweimal registriert, ewig auf eine Freischaltung warten lassen, die
+      // nie kommt. Gegenmaßnahme ist das Rate-Limit am Endpunkt.
+      throw new ConflictException({ statusCode: 409, error: 'EMAIL_TAKEN', codes: ['EMAIL_TAKEN'] });
+    }
+
+    const passwordHash = await argon2.hash(dto.password);
+    await this.usersService.registerSelf({
+      email: dto.email,
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      passwordHash,
+    });
   }
 
   verifyToken(token: string) {

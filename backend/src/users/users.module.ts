@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
-import { AccountTokensModule } from '../account-tokens/account-tokens.module.js';
+import { MailModule } from '../mail/mail.module.js';
 import { UsersController } from './users.controller.js';
 import { UsersService } from './users.service.js';
 
 @Module({
-  imports: [PassportModule.register({ defaultStrategy: 'jwt' }), AccountTokensModule],
+  imports: [PassportModule.register({ defaultStrategy: 'jwt' }), MailModule],
   controllers: [UsersController],
   providers: [UsersService],
   exports: [UsersService],

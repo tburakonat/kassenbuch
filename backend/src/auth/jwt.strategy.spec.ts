@@ -9,6 +9,7 @@ const BASE_USER = {
   lastName: 'Demir',
   passwordHash: 'hash',
   passwordChangedAt: null as Date | null,
+  approvedAt: new Date('2026-01-01') as Date | null,
   role: 'VIEWER' as const,
   isActive: true,
   createdAt: new Date(),
@@ -46,6 +47,13 @@ describe('JwtStrategy.validate', () => {
     // sofort und nicht erst nach JWT_EXPIRES_IN.
     const strategy = strategyFor({ ...BASE_USER, passwordChangedAt: new Date() });
     await expect(strategy.validate({ sub: BASE_USER.id, iat: secondsAgo(120) })).rejects.toThrow();
+  });
+
+  it('lehnt nicht freigeschaltete Konten ab', async () => {
+    // Ueber den Login bekommt ein wartendes Konto gar kein JWT — die Pruefung
+    // haelt die Invariante am zweiten Tor trotzdem gleich.
+    const strategy = strategyFor({ ...BASE_USER, approvedAt: null });
+    await expect(strategy.validate({ sub: BASE_USER.id, iat: secondsAgo(10) })).rejects.toThrow();
   });
 
   it('laesst bei passwordChangedAt = null jedes Token durch', async () => {

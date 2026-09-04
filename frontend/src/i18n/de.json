@@ -13,8 +13,7 @@
     "profile": "Profil"
   },
   "actions": {
-    "newTransaction": "Neuen Eintrag anlegen",
-    "newUser": "Neuen Benutzer anlegen"
+    "newTransaction": "Neuen Eintrag anlegen"
   },
   "auth": {
     "subtitle": "Finanzverwaltung der Frauenabteilung",
@@ -33,8 +32,6 @@
     "backToLogin": "Zurück zur Anmeldung",
     "setPasswordSubtitle": "Neues Passwort festlegen",
     "setPasswordIntro": "Wählen Sie ein neues Passwort mit mindestens 8 Zeichen.",
-    "invitationSubtitle": "Willkommen, {{firstName}}",
-    "invitationIntro": "Legen Sie ein Passwort mit mindestens 8 Zeichen fest, um Ihr Konto zu aktivieren.",
     "newPasswordLabel": "Neues Passwort",
     "confirmPasswordLabel": "Passwort wiederholen",
     "setPasswordSubmit": "Passwort speichern",
@@ -44,7 +41,14 @@
     "toLogin": "Zur Anmeldung",
     "passwordMismatch": "Die beiden Passwörter stimmen nicht überein.",
     "resetLinkInvalidTitle": "Link nicht mehr gültig",
-    "requestNewLink": "Neuen Link anfordern"
+    "requestNewLink": "Neuen Link anfordern",
+    "registerLink": "Noch kein Konto? Registrieren",
+    "registerSubtitle": "Konto beantragen",
+    "registerIntro": "Legen Sie ein Konto an. Eine Administratorin schaltet es frei — erst danach können Sie sich anmelden.",
+    "registerSubmit": "Konto beantragen",
+    "registerSubmitting": "Wird gesendet…",
+    "registerSentTitle": "Antrag eingegangen",
+    "registerSentBody": "Ihr Konto für „{{email}}“ ist angelegt. Sobald eine Administratorin es freigeschaltet hat, bekommen Sie eine E-Mail und können sich anmelden."
   },
   "dashboard": {
     "title": "Kasa Defteri"
@@ -93,15 +97,12 @@
   },
   "users": {
     "pageTitle": "Benutzerverwaltung",
-    "formTitle": "Neuen Benutzer anlegen",
     "listTitle": "Benutzer",
     "firstNameLabel": "Vorname",
     "lastNameLabel": "Nachname",
-    "emailLabel": "E-Mail",
     "roleLabel": "Rolle",
     "submitting": "Wird gespeichert…",
     "deactivated": "Benutzer deaktiviert.",
-    "roleHeader": "Rolle",
     "statusActive": "Aktiv",
     "statusInactive": "Inaktiv",
     "you": "Sie",
@@ -125,14 +126,14 @@
     "emailReadonlyLabel": "E-Mail",
     "saveProfile": "Speichern",
     "profileSaved": "Profil gespeichert.",
-    "submitInvite": "Einladen",
-    "pendingInvite": "Einladung ausstehend",
-    "invited": "Einladung verschickt.",
-    "editEmailAction": "E-Mail ändern",
-    "editEmailTitle": "E-Mail-Adresse ändern",
-    "editEmailHint": "Korrigiert nur die Adresse — es wird dabei keine E-Mail verschickt. Wer noch kein Passwort gesetzt hat, nutzt danach selbst „Passwort vergessen“ mit der neuen Adresse.",
-    "editEmailSubmit": "Adresse speichern",
-    "emailChanged": "E-Mail-Adresse geändert."
+    "statusPending": "Wartet",
+    "approveAction": "Freischalten",
+    "approved": "Konto freigeschaltet.",
+    "rejectAction": "Ablehnen",
+    "rejectConfirmTitle": "Registrierung ablehnen",
+    "rejectConfirmBody": "Möchten Sie den Antrag von „{{name}}“ ablehnen? Die Person kann sich dann nicht anmelden. Sie können das Konto später noch freischalten.",
+    "rejectConfirmYes": "Ja, ablehnen",
+    "roleHeader": "Rolle"
   },
   "settings": {
     "title": "Einstellungen",
@@ -170,6 +171,8 @@
     "RESET_TOKEN_EXPIRED": "Dieser Link ist abgelaufen. Bitte fordern Sie einen neuen an.",
     "RESET_TOKEN_USED": "Dieser Link wurde bereits verwendet. Bitte fordern Sie einen neuen an.",
     "MAIL_SEND_FAILED": "Die E-Mail konnte nicht verschickt werden. Bitte versuchen Sie es später erneut.",
-    "RATE_LIMITED": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut."
+    "RATE_LIMITED": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
+    "ACCOUNT_PENDING_APPROVAL": "Ihr Konto ist noch nicht freigeschaltet. Sie bekommen eine E-Mail, sobald es losgeht.",
+    "CURRENT_PASSWORD_REQUIRED": "Bitte geben Sie Ihr aktuelles Passwort ein."
   }
 }

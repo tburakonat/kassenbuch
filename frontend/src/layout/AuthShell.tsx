@@ -10,8 +10,8 @@ interface AuthShellProps {
 }
 
 /**
- * Huelle der oeffentlichen Seiten (Anmelden, Passwort vergessen, Passwort neu
- * setzen).
+ * Huelle der oeffentlichen Seiten (Anmelden, Registrieren, Passwort vergessen,
+ * Passwort neu setzen).
  *
  * Bewusst ohne ToastProvider und ohne Anmelde-Pruefung: diese Seiten liegen
  * ausserhalb des AppLayout, Rueckmeldungen kommen deshalb als Text im
@@ -41,7 +41,7 @@ export function AuthShell({ subtitle, children }: AuthShellProps) {
   )
 }
 
-/** Kartenrahmen, den alle drei oeffentlichen Seiten teilen. */
+/** Kartenrahmen, den alle oeffentlichen Seiten teilen. */
 export const AUTH_CARD = 'flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5'
 
 /** Textlink im Kartenfuss, mit 44px Mindest-Tap-Target. */
