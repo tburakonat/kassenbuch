@@ -2,8 +2,10 @@ import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-d
 import { AuthProvider } from './auth/AuthContext'
 import { AppLayout, RequireRole } from './layout/AppLayout'
 import { Dashboard } from './pages/Dashboard'
+import { ForgotPassword } from './pages/ForgotPassword'
 import { Login } from './pages/Login'
 import { Profile } from './pages/Profile'
+import { SetPassword } from './pages/SetPassword'
 import { Users } from './pages/Users'
 
 function App() {
@@ -12,6 +14,11 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          {/* Oeffentlich und bewusst ohne Umleitung fuer Eingeloggte: ein
+              Reset-Link muss auch funktionieren, wenn noch eine alte
+              Session im Browser liegt. */}
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/set-password" element={<SetPassword />} />
 
           {/* Layout-Route: Anmelde-Pruefung und Tab-Leiste einmal fuer alle
               geschuetzten Seiten, statt pro Seite eine eigene Kopfzeile. */}

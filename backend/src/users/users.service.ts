@@ -1,6 +1,13 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as argon2 from 'argon2';
-import { randomBytes } from 'node:crypto';
+import { AccountTokensService } from '../account-tokens/account-tokens.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ChangePasswordDto } from './dto/change-password.dto.js';
 import type { CreateUserDto } from './dto/create-user.dto.js';
@@ -17,13 +24,12 @@ const PUBLIC_USER_SELECT = {
   createdAt: true,
 } as const;
 
-function generateTempPassword(): string {
-  return randomBytes(9).toString('base64url');
-}
-
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accountTokens: AccountTokensService,
+  ) {}
 
   findByEmail(email: string) {
     return this.prisma.user.findUnique({ where: { email } });
@@ -33,25 +39,45 @@ export class UsersService {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
-  list() {
-    return this.prisma.user.findMany({ select: PUBLIC_USER_SELECT, orderBy: { createdAt: 'asc' } });
+  async list() {
+    const users = await this.prisma.user.findMany({
+      select: { ...PUBLIC_USER_SELECT, passwordHash: true },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    // Der Hash selbst darf die Schicht nicht verlassen — nach aussen geht nur
+    // die Information, ob die Einladung schon angenommen wurde.
+    return users.map(({ passwordHash, ...user }) => ({ ...user, hasPassword: passwordHash !== null }));
   }
 
   countActiveAdmins() {
     return this.prisma.user.count({ where: { role: 'ADMIN', isActive: true } });
   }
 
-  async create(dto: CreateUserDto) {
+  /**
+   * Legt eine Nutzerin ohne Passwort an und verschickt eine Einladungsmail.
+   * Sie setzt ihr Passwort selbst — der Admin sieht es nie.
+   */
+  async create(dto: CreateUserDto, locale = 'de') {
     const existing = await this.findByEmail(dto.email);
     if (existing) {
       throw new ConflictException({ statusCode: 409, error: 'EMAIL_TAKEN', codes: ['EMAIL_TAKEN'] });
     }
 
-    const passwordHash = await argon2.hash(dto.password);
-    return this.prisma.user.create({
-      data: { email: dto.email, firstName: dto.firstName, lastName: dto.lastName, passwordHash, role: dto.role },
-      select: PUBLIC_USER_SELECT,
+    const user = await this.prisma.user.create({
+      data: { email: dto.email, firstName: dto.firstName, lastName: dto.lastName, passwordHash: null, role: dto.role },
     });
+
+    // Scheitert der Versand, bleibt die Nutzerin bestehen — sie existiert nur
+    // noch ohne Einladung. Der Admin bekommt einen Fehler und kann die
+    // Einladung ueber "Passwort zuruecksetzen" erneut anstossen.
+    const sent = await this.accountTokens.issueForUser(user, 'INVITATION', locale);
+    if (!sent) {
+      throw new BadGatewayException({ statusCode: 502, error: 'MAIL_SEND_FAILED', codes: ['MAIL_SEND_FAILED'] });
+    }
+
+    const { passwordHash: _passwordHash, passwordChangedAt: _passwordChangedAt, ...publicUser } = user;
+    return { ...publicUser, hasPassword: false };
   }
 
   async update(id: string, dto: UpdateUserDto, currentUserId: string) {
@@ -107,25 +133,48 @@ export class UsersService {
       throw new NotFoundException({ statusCode: 404, error: 'USER_NOT_FOUND', codes: ['USER_NOT_FOUND'] });
     }
 
-    const currentValid = await argon2.verify(user.passwordHash, dto.currentPassword);
+    // Ohne Passwort gibt es nichts zu bestaetigen — dieser Weg steht nur
+    // aktivierten Konten offen.
+    const currentValid = user.passwordHash ? await argon2.verify(user.passwordHash, dto.currentPassword) : false;
     if (!currentValid) {
       throw new UnauthorizedException({ statusCode: 401, error: 'PASSWORD_INCORRECT', codes: ['PASSWORD_INCORRECT'] });
     }
 
     const passwordHash = await argon2.hash(dto.newPassword);
-    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+    // passwordChangedAt entwertet alle bestehenden Sessions, auch die eigene.
+    // Das Frontend meldet die Nutzerin danach bewusst ab.
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash, passwordChangedAt: new Date() },
+    });
     return { success: true };
   }
 
-  async resetPassword(id: string) {
+  /**
+   * Admin-Aktion: verschickt der Nutzerin einen Link, mit dem sie selbst ein
+   * neues Passwort setzt.
+   *
+   * Das aktuelle Passwort bleibt dabei gueltig. Frueher wurde es sofort durch
+   * ein temporaeres ersetzt — wer die Mail uebersieht, waere damit dauerhaft
+   * ausgesperrt. Zugriff entzieht man ueber "Deaktivieren".
+   */
+  async resetPassword(id: string, locale = 'de') {
     const user = await this.findById(id);
     if (!user) {
       throw new NotFoundException({ statusCode: 404, error: 'USER_NOT_FOUND', codes: ['USER_NOT_FOUND'] });
     }
+    if (!user.isActive) {
+      throw new ConflictException({ statusCode: 409, error: 'USER_INACTIVE', codes: ['USER_INACTIVE'] });
+    }
 
-    const password = generateTempPassword();
-    const passwordHash = await argon2.hash(password);
-    await this.prisma.user.update({ where: { id }, data: { passwordHash } });
-    return { password };
+    // Eine noch nicht aktivierte Nutzerin bekommt erneut eine Einladung, keine
+    // Reset-Mail — der Text waere sonst irritierend.
+    const purpose = user.passwordHash ? 'PASSWORD_RESET' : 'INVITATION';
+    const sent = await this.accountTokens.issueForUser(user, purpose, locale);
+    if (!sent) {
+      throw new BadGatewayException({ statusCode: 502, error: 'MAIL_SEND_FAILED', codes: ['MAIL_SEND_FAILED'] });
+    }
+
+    return { success: true };
   }
 }

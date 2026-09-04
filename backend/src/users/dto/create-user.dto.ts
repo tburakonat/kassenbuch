@@ -1,5 +1,6 @@
-import { IsEmail, IsEnum, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsEnum, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
 import { Role } from '../../generated/prisma/enums.js';
+import type { MailLocale } from '../../mail/templates/index.js';
 
 export class CreateUserDto {
   @IsEmail({}, { message: 'EMAIL_INVALID' })
@@ -13,10 +14,11 @@ export class CreateUserDto {
   @MinLength(1, { message: 'LAST_NAME_REQUIRED' })
   lastName!: string;
 
-  @IsString({ message: 'PASSWORD_TOO_SHORT' })
-  @MinLength(8, { message: 'PASSWORD_TOO_SHORT' })
-  password!: string;
-
   @IsEnum(Role, { message: 'ROLE_INVALID' })
   role!: Role;
+
+  /** Sprache der Einladungsmail. Kein Passwort mehr: die Nutzerin setzt es selbst. */
+  @IsOptional()
+  @IsIn(['de', 'tr'], { message: 'LANG_INVALID' })
+  locale?: MailLocale;
 }

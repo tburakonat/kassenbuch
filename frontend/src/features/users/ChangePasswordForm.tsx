@@ -12,6 +12,7 @@ export function ChangePasswordForm({ onSuccess }: { onSuccess: () => void }) {
   const [newPassword, setNewPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [done, setDone] = useState(false)
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -21,12 +22,28 @@ export function ChangePasswordForm({ onSuccess }: { onSuccess: () => void }) {
       await usersApi.changeOwnPassword({ currentPassword, newPassword })
       setCurrentPassword('')
       setNewPassword('')
-      onSuccess()
+      setDone(true)
     } catch (err) {
       setError(translateApiError(t, err))
     } finally {
       setSubmitting(false)
     }
+  }
+
+  // Der Wechsel entwertet serverseitig alle Sessions, auch die eigene.
+  // Deshalb hier eine Meldung mit eigenem Knopf statt eines Toasts: ein Toast
+  // wuerde beim Abmelden sofort mit-unmounten und nie gelesen werden.
+  if (done) {
+    return (
+      <Card title={t('users.changePasswordTitle')}>
+        <div className="flex flex-col gap-4">
+          <p className="text-sm leading-relaxed text-fg-muted">{t('users.passwordChanged')}</p>
+          <Button fullWidth onClick={onSuccess}>
+            {t('auth.toLogin')}
+          </Button>
+        </div>
+      </Card>
+    )
   }
 
   return (

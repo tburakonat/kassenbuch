@@ -13,15 +13,54 @@ datasource db {
 }
 
 model User {
-  id           String        @id @default(uuid())
-  email        String        @unique
-  passwordHash String
+  id String @id @default(uuid())
+
+  email String @unique
+  /// Optional, weil eingeladene Nutzerinnen noch kein Passwort haben — sie
+  /// setzen es selbst ueber den Link aus der Einladungsmail.
+  passwordHash String?
   firstName    String
   lastName     String
-  role         Role          @default(VIEWER)
-  isActive     Boolean       @default(true)
-  createdAt    DateTime      @default(now())
+  role         Role     @default(VIEWER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  /// Entwertet jeden vorher ausgestellten JWT (Vergleich gegen dessen `iat`
+  /// in jwt.strategy.ts). Gesetzt bei Reset, Einladungs-Aktivierung und
+  /// "Passwort aendern" — war ein Konto fremdbenutzt, endet die fremde
+  /// Session damit sofort und nicht erst nach JWT_EXPIRES_IN.
+  passwordChangedAt DateTime?
+
   transactions Transaction[]
+  tokens       UserToken[]
+}
+
+enum UserTokenPurpose {
+  PASSWORD_RESET
+  INVITATION
+}
+
+/// Einmal-Token fuer die per Mail verschickten Links. Traegt beide Faelle:
+/// "Passwort vergessen" und die Einladung neuer Nutzerinnen — derselbe
+/// Mechanismus, nur andere Laufzeit und anderes Mail-Template.
+model UserToken {
+  id      String @id @default(uuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose UserTokenPurpose
+
+  /// SHA-256-Hex des Tokens aus der Mail. Der Rohtoken wird nie gespeichert.
+  tokenHash String   @unique
+  expiresAt DateTime
+
+  /// Gesetzt beim Einloesen UND wenn ein neuerer Token den alten ersetzt —
+  /// beide Faelle machen den Link unbrauchbar. Zeilen werden bewusst NICHT
+  /// geloescht: createdAt traegt den Cooldown in account-tokens.service.ts.
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }
 
 enum Role {

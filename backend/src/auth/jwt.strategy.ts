@@ -22,11 +22,25 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string }) {
+  async validate(payload: { sub: string; iat?: number }) {
     const user = await this.usersService.findById(payload.sub);
     if (!user || !user.isActive) {
       throw new UnauthorizedException();
     }
+
+    // Ein Passwortwechsel entwertet alle vorher ausgestellten Tokens. Genau
+    // der Fall, fuer den man zuruecksetzt: war das Konto fremdbenutzt, endet
+    // die fremde Session sofort und nicht erst nach JWT_EXPIRES_IN.
+    // `passwordChangedAt === null` (Konten von vor dieser Aenderung) laesst
+    // jedes Token durch — sonst haette die Migration alle Sessions gekappt.
+    // `iat` hat Sekundenaufloesung, deshalb wird auf Sekunden abgeschnitten.
+    if (user.passwordChangedAt && payload.iat) {
+      const changedAtSeconds = Math.floor(user.passwordChangedAt.getTime() / 1000);
+      if (payload.iat < changedAtSeconds) {
+        throw new UnauthorizedException();
+      }
+    }
+
     return { id: user.id, email: user.email, role: user.role };
   }
 }

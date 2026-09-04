@@ -11,6 +11,21 @@ const requireEnv = (name: string): string => {
   return value;
 };
 
+/**
+ * Prueft, ob das konfigurierte Passwort dem bereits gespeicherten entspricht.
+ * Ein unlesbarer Hash gilt als "anders", damit der Seed ihn ersetzen kann.
+ */
+const isSamePassword = async (hash: string | null, password: string): Promise<boolean> => {
+  if (!hash) {
+    return false;
+  }
+  try {
+    return await argon2.verify(hash, password);
+  } catch {
+    return false;
+  }
+};
+
 async function main() {
   const adapter = new PrismaPg({ connectionString: requireEnv('DATABASE_URL') });
   const prisma = new PrismaClient({ adapter });
@@ -20,15 +35,31 @@ async function main() {
   const firstName = requireEnv('SEED_ADMIN_FIRST_NAME');
   const lastName = process.env.SEED_ADMIN_LAST_NAME ?? '';
 
-  const passwordHash = await argon2.hash(password);
+  const existing = await prisma.user.findUnique({ where: { email } });
 
-  const user = await prisma.user.upsert({
-    where: { email },
-    update: { passwordHash, firstName, lastName, role: 'ADMIN', isActive: true },
-    create: { email, passwordHash, firstName, lastName, role: 'ADMIN', isActive: true },
-  });
-
-  console.log(`Seeded admin user: ${user.email}`);
+  // Der Seed laeuft bei JEDEM Container-Start (siehe docker-entrypoint.sh).
+  // Ist das Passwort unveraendert, darf er den Hash deshalb nicht neu
+  // schreiben: mit passwordChangedAt wuerde sonst jeder Deploy den Admin
+  // abmelden. Ein argon2-Hash ist bei gleichem Passwort nie identisch
+  // (eigenes Salt), ein Hash-Vergleich reicht also nicht — es braucht verify.
+  if (existing && (await isSamePassword(existing.passwordHash, password))) {
+    const user = await prisma.user.update({
+      where: { email },
+      data: { firstName, lastName, role: 'ADMIN', isActive: true },
+    });
+    console.log(`Admin user unchanged: ${user.email}`);
+  } else {
+    const passwordHash = await argon2.hash(password);
+    const user = await prisma.user.upsert({
+      where: { email },
+      // Ein tatsaechlich geaendertes Passwort entwertet bestehende Sessions —
+      // genau wie ein Reset ueber die App. Beim Neuanlegen bleibt
+      // passwordChangedAt null: es gibt noch keine Sessions zu entwerten.
+      update: { passwordHash, passwordChangedAt: new Date(), firstName, lastName, role: 'ADMIN', isActive: true },
+      create: { email, passwordHash, firstName, lastName, role: 'ADMIN', isActive: true },
+    });
+    console.log(`Seeded admin user: ${user.email}`);
+  }
 
   await prisma.$disconnect();
 }

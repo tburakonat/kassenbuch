@@ -53,7 +53,10 @@ export function Profile() {
         }}
       />
 
-      <ChangePasswordForm onSuccess={() => showToast(t('users.passwordChanged'))} />
+      {/* Ein Passwortwechsel entwertet serverseitig alle bestehenden
+          Sessions (passwordChangedAt), also auch die eigene. Ohne das
+          Abmelden liefen ab hier alle Requests in 401er. */}
+      <ChangePasswordForm onSuccess={() => void logout()} />
 
       {/* Sprache und Abmelden sassen frueher in jeder Kopfzeile — hier haben
           sie einen festen Platz und der Header bleibt mobil aufgeraeumt. */}

@@ -30,6 +30,18 @@ services:
       SEED_ADMIN_FIRST_NAME: ${SEED_ADMIN_FIRST_NAME}
       SEED_ADMIN_LAST_NAME: ${SEED_ADMIN_LAST_NAME}
       FRONTEND_URL: ${FRONTEND_URL}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      MAIL_FROM: ${MAIL_FROM}
+      # Basis-URL fuer die Links in den Mails — gleiche Origin wie die SPA,
+      # es gibt genau eine oeffentliche Domain.
+      APP_BASE_URL: ${FRONTEND_URL}
+      PASSWORD_RESET_TOKEN_TTL_HOURS: ${PASSWORD_RESET_TOKEN_TTL_HOURS:-2}
+      INVITATION_TOKEN_TTL_HOURS: ${INVITATION_TOKEN_TTL_HOURS:-168}
+      PASSWORD_RESET_MIN_INTERVAL_SECONDS: ${PASSWORD_RESET_MIN_INTERVAL_SECONDS:-60}
+      PASSWORD_RESET_MAX_PER_HOUR: ${PASSWORD_RESET_MAX_PER_HOUR:-3}
+      # Caddy -> nginx -> Backend. Ohne das sieht das Rate-Limit nur die IP
+      # des nginx-Containers.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-2}
       PORT: 3000
       NODE_ENV: production
     # No host port: only reachable through the frontend nginx proxy (/api/*).

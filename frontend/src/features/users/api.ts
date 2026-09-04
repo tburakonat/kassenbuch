@@ -8,5 +8,6 @@ export const usersApi = {
   updateMe: (input: UpdateProfileInput) => api.patch<ManagedUser>('/users/me', input),
   deactivate: (id: string) => api.delete<ManagedUser>(`/users/${id}`),
   changeOwnPassword: (input: ChangePasswordInput) => api.patch<{ success: boolean }>('/users/me/password', input),
-  resetPassword: (id: string) => api.post<{ password: string }>(`/users/${id}/reset-password`),
+  /** Verschickt eine Mail mit Link — gibt kein Passwort zurueck. */
+  sendPasswordResetMail: (id: string) => api.post<{ success: boolean }>(`/users/${id}/reset-password`),
 }

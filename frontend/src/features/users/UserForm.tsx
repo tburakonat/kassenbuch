@@ -22,7 +22,6 @@ export function UserForm({ onCreated, onClose }: UserFormProps) {
   const [email, setEmail] = useState('')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
-  const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>('VIEWER')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -32,7 +31,7 @@ export function UserForm({ onCreated, onClose }: UserFormProps) {
     setError(null)
     setSubmitting(true)
     try {
-      await usersApi.create({ email, firstName, lastName, password, role })
+      await usersApi.create({ email, firstName, lastName, role })
       onCreated()
       sheet.current?.close()
     } catch (err) {
@@ -49,7 +48,7 @@ export function UserForm({ onCreated, onClose }: UserFormProps) {
       onClose={onClose}
       footer={
         <Button type="submit" form={FORM_ID} fullWidth disabled={submitting}>
-          {submitting ? t('users.submitting') : t('users.submit')}
+          {submitting ? t('users.submitting') : t('users.submitInvite')}
         </Button>
       }
     >
@@ -84,17 +83,6 @@ export function UserForm({ onCreated, onClose }: UserFormProps) {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-          />
-        </Field>
-
-        <Field label={t('users.passwordLabel')} htmlFor="user-password">
-          <TextInput
-            id="user-password"
-            type="text"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
           />
         </Field>
 

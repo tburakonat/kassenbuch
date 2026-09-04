@@ -1,12 +1,19 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
-import { AuthService } from './auth.service.js';
-import { LoginDto } from './dto/login.dto.js';
-import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { RateLimit } from '../common/rate-limit.decorator.js';
+import { RateLimitGuard } from '../common/rate-limit.guard.js';
 import { UsersService } from '../users/users.service.js';
+import { AuthService } from './auth.service.js';
+import { ACCESS_TOKEN_COOKIE, accessTokenCookieOptions } from './cookie.js';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
+import { LoginDto } from './dto/login.dto.js';
+import { SetPasswordDto } from './dto/set-password.dto.js';
+import { VerifyTokenDto } from './dto/verify-token.dto.js';
+import { JwtAuthGuard } from './jwt-auth.guard.js';
 
-const COOKIE_NAME = 'access_token';
+/** Fenster fuer die oeffentlichen Endpunkte: fuenf Versuche pro Minute und IP. */
+const PUBLIC_RATE_LIMIT = { limit: 5, windowMs: 60_000 };
 
 @Controller('auth')
 export class AuthController {
@@ -22,13 +29,7 @@ export class AuthController {
     const user = await this.authService.validateUser(dto.email, dto.password);
     const { token, user: publicUser } = await this.authService.login(user);
 
-    res.cookie(COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: this.configService.get('NODE_ENV') === 'production',
-      maxAge: 1000 * 60 * 60 * 24,
-      path: '/',
-    });
+    res.cookie(ACCESS_TOKEN_COOKIE, token, accessTokenCookieOptions(this.configService));
 
     return { user: publicUser };
   }
@@ -36,7 +37,7 @@ export class AuthController {
   @Post('logout')
   @HttpCode(200)
   logout(@Res({ passthrough: true }) res: Response) {
-    res.clearCookie(COOKIE_NAME, { path: '/' });
+    res.clearCookie(ACCESS_TOKEN_COOKIE, { path: '/' });
     return { success: true };
   }
 
@@ -48,5 +49,46 @@ export class AuthController {
       throw new UnauthorizedException();
     }
     return { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role };
+  }
+
+  /**
+   * Antwortet immer gleich, egal ob es das Konto gibt, ob es deaktiviert ist
+   * oder ob der Mailversand geklappt hat. Jede Abweichung waere ein Orakel
+   * darueber, welche Adressen registriert sind.
+   */
+  @UseGuards(RateLimitGuard)
+  @RateLimit(PUBLIC_RATE_LIMIT)
+  @Post('forgot-password')
+  @HttpCode(200)
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    await this.authService.forgotPassword(dto.email, dto.locale ?? 'de');
+    return { success: true };
+  }
+
+  /**
+   * Prueft einen Link, ohne ihn zu verbrauchen — das Frontend kann damit
+   * "Link abgelaufen" zeigen, bevor die Nutzerin ein Passwort eintippt.
+   * Der Token steht im Body, nicht im Pfad: sonst landet er in den
+   * Access-Logs von nginx und Caddy.
+   */
+  @UseGuards(RateLimitGuard)
+  @RateLimit(PUBLIC_RATE_LIMIT)
+  @Post('verify-token')
+  @HttpCode(200)
+  verifyToken(@Body() dto: VerifyTokenDto) {
+    return this.authService.verifyToken(dto.token);
+  }
+
+  /**
+   * Setzt das Passwort und verbraucht den Token. Bewusst OHNE Cookie: die
+   * Nutzerin meldet sich danach regulaer mit dem neuen Passwort an.
+   */
+  @UseGuards(RateLimitGuard)
+  @RateLimit(PUBLIC_RATE_LIMIT)
+  @Post('set-password')
+  @HttpCode(200)
+  async setPassword(@Body() dto: SetPasswordDto) {
+    await this.authService.setPassword(dto.token, dto.password);
+    return { success: true };
   }
 }

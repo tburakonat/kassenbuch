@@ -8,13 +8,14 @@ export interface ManagedUser {
   role: Role
   isActive: boolean
   createdAt: string
+  /** false = eingeladen, hat aber noch kein Passwort gesetzt. */
+  hasPassword: boolean
 }
 
 export interface CreateUserInput {
   email: string
   firstName: string
   lastName: string
-  password: string
   role: Role
 }
 

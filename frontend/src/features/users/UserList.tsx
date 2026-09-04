@@ -6,7 +6,6 @@ import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { SelectInput } from '../../components/ui/Field'
 import { formatFullName } from '../../utils/formatName'
-import { ResetPasswordDialog } from './ResetPasswordDialog'
 import type { ManagedUser } from './types'
 
 const ROLES: Role[] = ['ADMIN', 'EDITOR', 'VIEWER']
@@ -17,7 +16,7 @@ interface UserListProps {
   onRoleChange: (id: string, role: Role) => Promise<void>
   onDeactivate: (id: string) => Promise<void>
   onReactivate: (id: string) => Promise<void>
-  onResetPassword: (id: string) => Promise<string>
+  onResetPassword: (id: string) => Promise<void>
 }
 
 export function UserList({
@@ -30,11 +29,9 @@ export function UserList({
 }: UserListProps) {
   const { t } = useTranslation()
   const [deactivateTarget, setDeactivateTarget] = useState<ManagedUser | null>(null)
-  const [resetPassword, setResetPassword] = useState<string | null>(null)
-
-  const handleResetPassword = async (id: string) => {
-    setResetPassword(await onResetPassword(id))
-  }
+  // Die Nutzerin, nicht mehr ein Passwort-String: der Bestaetigungstext
+  // nennt ihren Namen.
+  const [resetTarget, setResetTarget] = useState<ManagedUser | null>(null)
 
   return (
     <>
@@ -51,9 +48,12 @@ export function UserList({
                   </p>
                   <p className="truncate text-sm text-fg-muted">{u.email}</p>
                 </div>
-                <Badge tone={u.isActive ? 'income' : 'neutral'}>
-                  {u.isActive ? t('users.statusActive') : t('users.statusInactive')}
-                </Badge>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <Badge tone={u.isActive ? 'income' : 'neutral'}>
+                    {u.isActive ? t('users.statusActive') : t('users.statusInactive')}
+                  </Badge>
+                  {!u.hasPassword && <Badge tone="primary">{t('users.pendingInvite')}</Badge>}
+                </div>
               </div>
 
               <SelectInput
@@ -70,8 +70,8 @@ export function UserList({
               </SelectInput>
 
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" onClick={() => handleResetPassword(u.id)}>
-                  {t('users.resetPasswordAction')}
+                <Button variant="secondary" size="sm" onClick={() => setResetTarget(u)}>
+                  {u.hasPassword ? t('users.resetPasswordAction') : t('users.resendInviteAction')}
                 </Button>
                 {u.isActive ? (
                   <Button variant="secondary" size="sm" disabled={isSelf} onClick={() => setDeactivateTarget(u)}>
@@ -98,7 +98,22 @@ export function UserList({
         />
       )}
 
-      {resetPassword && <ResetPasswordDialog password={resetPassword} onClose={() => setResetPassword(null)} />}
+      {/* Die Aktion verschickt eine Mail in ein fremdes Postfach und
+          entwertet aeltere Links — ohne Bestaetigung waere sie ein Tap ohne
+          sichtbare Folge, direkt neben "Deaktivieren". */}
+      {resetTarget && (
+        <ConfirmDialog
+          title={resetTarget.hasPassword ? t('users.resetPasswordConfirmTitle') : t('users.resendInviteConfirmTitle')}
+          body={
+            resetTarget.hasPassword
+              ? t('users.resetPasswordConfirmBody', { name: formatFullName(resetTarget) })
+              : t('users.resendInviteConfirmBody', { name: formatFullName(resetTarget) })
+          }
+          confirmLabel={t('users.resetPasswordConfirmYes')}
+          onConfirm={() => void onResetPassword(resetTarget.id)}
+          onClose={() => setResetTarget(null)}
+        />
+      )}
     </>
   )
 }

@@ -47,12 +47,20 @@ export function Users() {
   }
 
   const handleResetPassword = async (id: string) => {
-    const { password } = await usersApi.resetPassword(id)
-    return password
+    // Bekommt nun ein try/catch wie seine Geschwister — vorher lief ein
+    // Fehlschlag als unhandled rejection ins Leere.
+    const target = users.find((u) => u.id === id)
+    try {
+      await usersApi.sendPasswordResetMail(id)
+      showToast(target?.hasPassword === false ? t('users.inviteMailSent') : t('users.resetMailSent'))
+    } catch (err) {
+      showToast(translateApiError(t, err))
+    }
+    // Kein refresh(): an der Zeile aendert sich nichts.
   }
 
   const handleCreated = async () => {
-    showToast(t('users.created'))
+    showToast(t('users.invited'))
     await refresh()
   }
 
