@@ -1,3 +1,12 @@
+# Produktions-Stack. Die Images werden lokal gebaut und auf ghcr.io
+# veröffentlicht (scripts/release.sh); der VPS lädt sie nur herunter:
+#   docker compose pull && docker compose up -d
+# Lokal selbst bauen geht weiterhin: docker compose up --build -d
+
+# Fester Projektname: Container- und Volume-Namen (kassenbuch_pgdata …) bleiben
+# gleich, egal in welchem Verzeichnis die Datei liegt.
+name: kassenbuch
+
 services:
   db:
     image: postgres:16-alpine
@@ -15,8 +24,10 @@ services:
       retries: 10
 
   backend:
+    image: ghcr.io/tburakonat/kassenbuch-backend:${IMAGE_TAG:-latest}
     build:
       context: ./backend
+      platforms: [linux/amd64]
     restart: unless-stopped
     depends_on:
       db:
@@ -46,8 +57,10 @@ services:
     # No host port: only reachable through the frontend nginx proxy (/api/*).
 
   frontend:
+    image: ghcr.io/tburakonat/kassenbuch-frontend:${IMAGE_TAG:-latest}
     build:
       context: ./frontend
+      platforms: [linux/amd64]
       args:
         VITE_API_URL: ${VITE_API_URL:-}
     restart: unless-stopped

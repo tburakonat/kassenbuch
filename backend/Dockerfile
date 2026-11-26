@@ -10,6 +10,8 @@ RUN npx prisma generate
 RUN npm run build
 
 FROM node:22-alpine AS runtime
+# Verknüpft das ghcr.io-Package mit dem Repository.
+LABEL org.opencontainers.image.source=https://github.com/tburakonat/kassenbuch
 WORKDIR /app
 ENV NODE_ENV=production
 RUN npm install -g npm@11

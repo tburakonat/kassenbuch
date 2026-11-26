@@ -188,9 +188,11 @@ Compose-Stacks; ein Server kann so mehrere Projekte gleichzeitig auf Port
    ```bash
    cp .env.example .env   # Domain + Secrets eintragen
    ```
-3. **Starten**:
+3. **Starten** (Images kommen fertig von ghcr.io, siehe
+   [Release & Update](#release--update)):
    ```bash
-   docker compose up --build -d
+   docker compose pull
+   docker compose up -d
    ```
 4. **Caddy-Site-Datei einbinden** (auf dem VPS, im zentralen Caddy-Setup
    unter `/etc/caddy/sites/`, siehe dessen `/etc/caddy/Caddyfile`):
@@ -206,6 +208,63 @@ Beim Start des Backend-Containers laufen automatisch
 `prisma migrate deploy` und das Seed-Skript (`backend/docker-entrypoint.sh`),
 bevor der Server hochfährt. Daten liegen in einem benannten Volume
 (`pgdata`) und überleben `docker compose down`.
+
+## Release & Update
+
+Gebaut wird nicht auf dem VPS, sondern lokal. Die fertigen Images liegen als
+private Packages in der GitHub Container Registry; der VPS lädt sie nur.
+
+```
+Mac: scripts/release.sh ──push──▶ ghcr.io/tburakonat/kassenbuch-{backend,frontend} ──pull──▶ VPS
+```
+
+**Einmalig: Login bei ghcr.io** mit einem GitHub-Token (Settings → Developer
+settings → Personal access tokens → *Tokens (classic)*):
+
+| Maschine | Token-Scopes |
+|----------|--------------|
+| Mac (veröffentlichen) | `write:packages` |
+| VPS (nur herunterladen) | `read:packages` |
+
+```bash
+echo <TOKEN> | docker login ghcr.io -u tburakonat --password-stdin
+```
+
+Der Login gilt pro Rechner für alle Projekte — auf dem VPS also auch für die
+anderen Apps, die von ghcr.io laden.
+
+**Release veröffentlichen (Mac):**
+
+```bash
+git checkout main && git pull
+scripts/release.sh v1.0.0
+```
+
+Das Skript bricht bei uncommitteten Änderungen ab, baut beide Images für
+`linux/amd64`, taggt sie mit der Version und `latest` und pusht dann alles.
+Fehlgeschlagene Pushes werden wiederholt und am Ende aufgelistet; danach ohne
+neu zu bauen wiederholen: `scripts/release.sh v1.0.0 --push-only`.
+
+Das Frontend wird immer same-origin gebaut (`VITE_API_URL` leer), unabhängig
+von der lokalen `.env`. Nur für ein Split-Deployment explizit setzen:
+`VITE_API_URL=https://api.example.com scripts/release.sh v1.0.0`.
+
+**Update auf dem VPS:**
+
+```bash
+git pull                 # nur nötig, wenn sich docker-compose.yml geändert hat
+docker compose pull
+docker compose up -d
+```
+
+**Rollback:** `IMAGE_TAG=v1.0.0 docker compose up -d` (oder `IMAGE_TAG` in die
+`.env`). Datenbank-Migrationen werden dabei nicht zurückgerollt.
+
+**Zum ersten Mal von ghcr.io statt selbst gebaut:** im bisherigen Verzeichnis
+`git pull`, einmalig `docker login ghcr.io`, dann `docker compose pull` und
+`docker compose up -d`. Erst `up` ausführen, wenn `pull` fehlerfrei war —
+sonst baut Compose wieder lokal. Das Volume `kassenbuch_pgdata` und damit alle
+Daten bleiben erhalten (fester Projektname `kassenbuch`).
 
 ## Umgebungsvariablen
 

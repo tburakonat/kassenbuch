@@ -12,6 +12,8 @@ COPY . .
 RUN npm run build
 
 FROM nginx:1.27-alpine AS runtime
+# Verknüpft das ghcr.io-Package mit dem Repository.
+LABEL org.opencontainers.image.source=https://github.com/tburakonat/kassenbuch
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 

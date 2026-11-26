@@ -121,10 +121,14 @@ Das ist unabhängig von den Resend-Records aus Schritt 1.2 — beide braucht es.
 
 ## Schritt 4: Deployen
 
+Auf dem Mac das Release bauen und auf ghcr.io veröffentlichen (siehe README,
+Abschnitt „Release & Update“), dann auf dem VPS:
+
 ```bash
 cd /pfad/zum/repo
 git pull
-docker compose up --build -d
+docker compose pull
+docker compose up -d
 ```
 
 ### ⚠️ Einmalig vor diesem Deploy: Konten ohne Passwort prüfen
